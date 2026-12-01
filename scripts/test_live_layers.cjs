@@ -116,6 +116,20 @@ const {chromium}=require('playwright');
   await page.locator('#home').click();
 
 
+  // Real place names should be discoverable without first opening the
+  // directory. Only mapped OSM / Overture names are drawn, with collision caps.
+  await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().loaded>100,{timeout:30000});
+  await page.locator('#home').click();
+  await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().visible>0,{timeout:15000});
+  const names=await page.evaluate(()=>window.smallBakoPlaceNameState());
+  if(!names.enabled||names.loaded<100||names.visible>37||
+     names.labels.some(p=>!['osm','overture'].includes(p.source)))
+   throw Error('Source-backed business labels missing or overcrowded: '+JSON.stringify(names).slice(0,600));
+  await page.locator('#placeNamesToggle').click();
+  await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().visible===0,{timeout:4000});
+  await page.locator('#placeNamesToggle').click();
+  await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().visible>0,{timeout:4000});
+  console.log('PASS: '+names.loaded+' mapped place records; sparse, toggleable real name labels on city map');
   await page.locator('#businessToggle').click();
   await page.waitForFunction(()=>document.querySelectorAll('#businessList .businessItem').length>0,{timeout:30000});
   const count=await page.locator('#businessCount').innerText();
