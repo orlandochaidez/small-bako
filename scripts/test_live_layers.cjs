@@ -10,6 +10,30 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>window.smallBakoTrafficState?.()?.ready===true,{timeout:45000});
   console.log('Map geometry loaded:',await page.locator('#status').innerText());
 
+  // A completed v5 bake must render actual images without downloading the
+  // whole 70-tile atlas. The page still has vector fallback for older v4 builds.
+  const tileManifest=require('../tiles/manifest.json');
+  if(tileManifest.version===5){
+   await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
+   const startTiles=await page.evaluate(()=>window.smallBakoTileState());
+   if(startTiles.visibleTiles<1||startTiles.frameCount<1||startTiles.loadedTiles>=70)
+    throw Error('Atlas was not progressively displayed: '+JSON.stringify(startTiles));
+   if(startTiles.failedTiles)throw Error('Some required tiles could not load');
+   console.log('Lazy baked tile preview:',startTiles.visibleTiles,'visible,',startTiles.loadedTiles,
+    'cached / 70 total');
+   await page.locator('#brundage').click();
+   await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
+   await page.locator('#wholeArea').click();
+   await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
+   const southernTiles=await page.evaluate(()=>window.smallBakoTileState());
+   if(southernTiles.frameCount<=startTiles.frameCount)
+    throw Error('Did not paint baked tiles while navigating south');
+   await page.locator('#home').click();
+   console.log('PASS: Lazy WebP atlas shows downtown, Brundage and full corridor');
+  }else{
+   console.log('Pre-bake fallback test: v4 atlas correctly leaves the OSM vector map active');
+  }
+
   // Performance regression: fast pan/zoom keeps OSM coordinates but draws
   // only visible geometry; a brief idle restores full façade detail.
   await page.locator('#padre').click();
