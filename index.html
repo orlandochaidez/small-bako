@@ -149,7 +149,10 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
  is measured instead of guessed. */
 nav{z-index:6;max-width:calc(100vw - 30px);max-height:29vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 nav button,nav a.control{flex-shrink:0}
-aside{bottom:calc(var(--nav-reserve,112px) + 10px);z-index:2;max-width:460px}
+/* Desktop copyright/help text docks in the clear center space, not under
+ the business panel or across the navigation row. */
+aside{top:15px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);z-index:2;
+ max-width:460px;text-align:center}
 @media(max-width:1400px){aside{display:none}}
 #bakoLive{max-height:max(120px,calc((100dvh - var(--nav-reserve,110px) - 52px)/2))}
 #businessPanel{bottom:calc(var(--nav-reserve,110px) + 16px);
