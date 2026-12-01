@@ -46,6 +46,19 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
 
+## Rendering and navigation performance (new)
+
+The illustrated city now runs a faster lightweight draw path without removing real map features or changing the underlying OpenStreetMap geometry.
+
+- **Viewport culling:** isometric bounding boxes for roads and buildings are calculated once when loading the OSM snapshot. The base canvas no longer spends frames drawing blocks offscreen or recomputing the 3,769-building paint order. Building clicking uses the same cached order and bounds.
+- **Smooth scroll/pinch:** wheel zoom follows the actual pixel/line delta instead of jumping about 19% every wheel event. Pointer moves, pinches, and map-view notifications are coalesced into browser animation frames.
+- **Responsive gesture detail:** while the user drags or scrolls, the renderer temporarily omits expensive decorative trees, rooftop structures and building façade subdetails; after about 185 ms idle it automatically redraws at full detail.
+- **Retina and overlays:** the base-map high-DPI draw resolution is capped at 1.5x; illustrated cars, buses and trains run at up to ~30 FPS instead of painting on every monitor refresh. Decorative night light glows reuse a small cached canvas sprite.
+- **Load/revisit:** the large OSM file, directory, scheduled GET stop file and railway geometry use normal browser caching rather than forcing a fresh download on every page load. Fresh observed airplane/transit feeds and weather still retain their independent freshness checks.
+- **Street labels:** names and midpoint anchors are indexed when the road snapshot becomes ready instead of recalculating every time the camera moves.
+
+The renderer exposes `window.smallBakoRenderStats()` for non-user-facing diagnostics (visible road/building count, render count, quick interaction frames, latest draw duration, zoom and backing pixel ratio). Browser regression tests verify offscreen geometry is actually culled, small wheel deltas zoom smoothly and the full-detail idle redraw returns. No performance benchmark guarantees a specific device's FPS; slower phones and hardware still vary.
+
 ## Agency stops, route connections and Bakersfield daylight
 
 **Real GET bus stop markers:** The `🚏 Hide/Show stops` control in the live-transit panel toggles published Golden Empire Transit stops, with stop/platform IDs, official scheduled route associations and names. Tapping a marker shows published route badges and a link to GET service information; clicking `📍 Downtown hub` zooms to a real Downtown Transit Center platform. Nearby bus stops are drawn at the feed's exact provided positions (no inferred curb placement, no promised arrivals). Stop clusters expand when you zoom in.
