@@ -369,11 +369,33 @@ function draw(){
  intersectionMarkings();
  streetLife();
  streetFurniture();
- const sorted=buildings.slice().sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
+ const sorted=buildings.filter(b=>{
+  // Skip distant blocks when the mapped area grows south to Brundage.
+  // This leaves rooftop drawing and hit testing unchanged.
+  const p=screen(b.cx,b.cz,b.h*.5);
+  const pad=Math.max(240,view.zoom*145);
+  return p.x>-pad&&p.x<width+pad&&p.y>-pad&&p.y<height+pad;
+ }).sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
  for(const b of sorted)building(b);
 }
 function update(){needsDraw=true;requestAnimationFrame(draw);window.dispatchEvent(new Event('small-bako-view-changed'));}
 function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;update();}
+function focusMapPosition(lat,lon,zoom,caption){
+ const p=toWorld({lat,lon});
+ view.x=p.x;view.z=p.z;view.zoom=zoom;
+ camera.offsetX=0;camera.offsetY=width<650?15:35;
+ info.textContent=caption;info.hidden=false;update();
+}
+function gotoBrundage(){
+ // Brundage Lane and S Chester Ave, south end of the expanded downtown corridor.
+ focusMapPosition(35.3540,-119.0190,width<650?.77:1.15,
+   '📍 Brundage Lane at S Chester Avenue · South Bakersfield');
+}
+function showFullArea(){
+ // Overview spans the original downtown focus and Brundage Lane.
+ focusMapPosition(35.3637,-119.0192,width<650?.31:.52,
+   '🗺️ Expanded Bakersfield · Downtown to Brundage Lane');
+}
 function zoomAt(factor,x=width/2,y=height/2){
  const old=view.zoom;view.zoom=Math.min(4,Math.max(.22,view.zoom*factor));const scale=view.zoom/old;
  camera.offsetX=x-width/2-(x-width/2-camera.offsetX)*scale;
@@ -444,6 +466,8 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='0'){e.preventDefault();reset();}
 });
 document.getElementById('home').onclick=reset;document.getElementById('fox').onclick=gotoFox;
+document.getElementById('brundage')?.addEventListener('click',gotoBrundage);
+document.getElementById('wholeArea')?.addEventListener('click',showFullArea);
 const padreButton=document.getElementById('padre');if(padreButton)padreButton.onclick=()=>focusBuilding(59480517);
 document.getElementById('zoomIn').onclick=()=>zoomAt(1.3);document.getElementById('zoomOut').onclick=()=>zoomAt(1/1.3);
 document.getElementById('export').onclick=()=>{draw();const a=document.createElement('a');a.download='small-bako-illustration.png';a.href=canvas.toDataURL('image/png');a.click();};
