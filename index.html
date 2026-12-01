@@ -78,6 +78,11 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 .businessExtras{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:7px 0 2px;font-size:11px}
 .businessExtras label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 #businessExport{font-size:10px;padding:6px 9px;box-shadow:none;margin-left:auto}
+.businessArtControls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;padding:8px 9px;border:1px dashed #adc6b4;border-radius:9px;background:#f2f6eb}
+.businessArtControls label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;cursor:pointer}
+.businessArtControls button{font-size:10px;padding:6px 8px;box-shadow:none;margin-left:auto}
+#storefrontStatus{font-size:10px;color:#657c70;margin:4px 0 7px}
+@media(max-width:420px){.businessArtControls button{margin-left:0}}
 .businessLinks{display:flex;gap:9px;flex-wrap:wrap;margin:9px 0;line-height:1.7}
 .businessLinks a{font-size:11px;font-weight:700}
 .businessSave{font-size:11px;padding:6px 9px;box-shadow:none}
@@ -86,7 +91,7 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 </style>
 </head>
 <body>
-<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas>
+<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
 <header><h1>🌴 Small Bako</h1><p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading mapped roads and buildings…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
@@ -148,10 +153,15 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
     </select>
   </div>
   <div class="businessExtras"><label><input type="checkbox" id="businessFavorites"> ★ Saved only</label><button type="button" id="businessExport" title="Download filtered places as CSV">↓ Export CSV</button></div>
+  <div class="businessArtControls">
+    <label title="Original stylized drawings at mapped business locations, not real photographed storefronts"><input id="storefrontToggle" type="checkbox" checked> 🏬 Mini storefront signs</label>
+    <button type="button" id="storefrontTour" title="Zoom into a real mapped landmark to see illustrated shopfront signs">✨ Showcase</button>
+  </div>
+  <div id="storefrontStatus">Zoom closer (or use Showcase) to see illustrated storefronts</div>
   <div id="businessCount">Click Businesses to load mapped places.</div>
   <div id="businessList"></div>
   <div id="businessDetail" hidden></div>
-  <p class="businessNote">Mapped OpenStreetMap + Overture locations · May include errors or closed businesses · No independently verified hours, ratings, or storefront signs.</p>
+  <p class="businessNote">Business names and points: OpenStreetMap + Overture. Mini storefronts, awnings and signs are ORIGINAL illustrations, not real photos, logos, building occupancy claims or storefront surveys. Only exact OSM way/name matches get building-linked cards. Listings can be outdated.</p>
 </section>
 <div id="info" hidden></div>
 <nav>
@@ -171,6 +181,6 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=25" defer></script><script src="./traffic.js?v=13" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./businesses.js?v=1" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=3" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=25" defer></script><script src="./traffic.js?v=13" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./storefront-art.js?v=1" defer></script><script src="./businesses.js?v=4" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=3" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
