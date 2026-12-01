@@ -1,4 +1,4 @@
-/* Small Bako illustrated map v1.2. Source: OSM geometry, no Google imagery or AI redraw. */
+/* Small Bako illustrated map v1.3. Source: OSM geometry, no Google imagery or AI redraw. */
 (()=>{
 'use strict';
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d',{alpha:false});
@@ -107,6 +107,106 @@ function streetLife(){
    }
  }
 }
+
+function drawStreetLamp(x,z,seed){
+ const foot=screen(x,z),top=screen(x,z,8),sc=view.zoom;
+ if(foot.x < -30||foot.x>width+30||foot.y < -30||foot.y>height+30)return;
+ ctx.save();ctx.lineCap='round';
+ ctx.strokeStyle='#586961';ctx.lineWidth=Math.max(1,1.15*sc);
+ ctx.beginPath();ctx.moveTo(foot.x,foot.y);ctx.lineTo(top.x,top.y);ctx.lineTo(top.x+3.5*sc,top.y-1.4*sc);ctx.stroke();
+ ctx.fillStyle='#fff0c6';ctx.strokeStyle='#886c4d';ctx.lineWidth=.7;
+ ctx.beginPath();ctx.ellipse(top.x+4.3*sc,top.y-1.2*sc,Math.max(1.3,1.8*sc),Math.max(.9,1.15*sc),0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ if(sc>1.2){ctx.fillStyle='#e5d4a559';ctx.beginPath();ctx.arc(top.x+4.3*sc,top.y-1.2*sc,4*sc,0,Math.PI*2);ctx.fill();}
+ ctx.restore();
+}
+function drawPlanter(x,z,seed){
+ const p=screen(x,z),sc=view.zoom;
+ if(p.x<-25||p.x>width+25||p.y<-25||p.y>height+25)return;
+ ctx.save();ctx.fillStyle='#ae8f72';ctx.strokeStyle='#6d7866';ctx.lineWidth=.8;
+ ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(2,3*sc),Math.max(1,1.6*sc),0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ const greens=['#4e8e66','#91a96a','#628f79'];ctx.fillStyle=greens[seed%greens.length];
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*2/5+seed*.2;
+  ctx.beginPath();ctx.ellipse(p.x+Math.cos(a)*2.1*sc,p.y-2.7*sc+Math.sin(a)*1.2*sc,Math.max(1.1,1.7*sc),Math.max(1,1.4*sc),a,0,Math.PI*2);ctx.fill();
+ }ctx.restore();
+}
+function streetFurniture(){
+ // Procedural street furniture follows the mapped roads but is artistic, not surveyed.
+ if(view.zoom<.46)return;
+ let lamps=0,planters=0;
+ for(let k=0;k<roads.length;k++){
+  const r=roads[k];if(r.w<9)continue;
+  for(let i=1;i<r.p.length;i++){
+   const a=r.p[i-1],b=r.p[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+   if(length<38)continue;
+   const nx=-dz/length,nz=dx/length;
+   const count=Math.min(6,Math.floor(length/48));
+   for(let j=0;j<count;j++){
+    const t=(j+.5)/count,side=(k+i+j)%2?1:-1;
+    const x=a.x+dx*t+nx*side*(r.w*.5+5),z=a.z+dz*t+nz*side*(r.w*.5+5);
+    const p=screen(x,z);
+    if(p.x<-35||p.x>width+35||p.y<-35||p.y>height+35)continue;
+    if((k+i+j)%4===0&&lamps<130){drawStreetLamp(x,z,k+j);lamps++;}
+    else if((k*2+i+j)%5===0&&planters<90){drawPlanter(x,z,k+i+j);planters++;}
+   }
+  }
+ }
+}
+function rooftopIllustrations(b){
+ // Clipped to each real OSM building footprint so details stay on the roof.
+ if(view.zoom<.62)return;
+ const z=view.zoom,c=screen(b.cx,b.cz,b.h),variant=b.id%7;
+ ctx.save();ctx.beginPath();shape(b.points,b.h);ctx.clip();
+ if(variant===0||variant===4){
+  // Skylights with illustrated reflective panes.
+  for(let i=-1;i<=1;i++){
+   const x=c.x+i*7*z,y=c.y+i*2*z;
+   ctx.fillStyle='#6c979b';ctx.strokeStyle='#eee7d7';ctx.lineWidth=1*z;
+   ctx.beginPath();ctx.moveTo(x-3*z,y);ctx.lineTo(x+2*z,y-2*z);ctx.lineTo(x+5*z,y+1*z);ctx.lineTo(x,y+3*z);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#c9e6e5';ctx.lineWidth=.8*z;ctx.beginPath();ctx.moveTo(x,y-.7*z);ctx.lineTo(x+2*z,y+1*z);ctx.stroke();
+  }
+ }else if(variant===1||variant===5){
+  // Solar panels with simple blue cells.
+  for(let k=0;k<2;k++){
+   const x=c.x+(k*9-6)*z,y=c.y+(k*3-2)*z;
+   ctx.fillStyle='#456c7a';ctx.strokeStyle='#b2cbcf';ctx.lineWidth=.9*z;
+   ctx.fillRect(x-4*z,y-2*z,8*z,5*z);ctx.strokeRect(x-4*z,y-2*z,8*z,5*z);
+   ctx.strokeStyle='#83aaba';for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(x-4*z+i*2*z,y-2*z);ctx.lineTo(x-4*z+i*2*z,y+3*z);ctx.stroke();}
+  }
+ }else if(variant===2){
+  // Pale masonry roof hatch and pipe work.
+  ctx.fillStyle='#f2e6cf';ctx.strokeStyle='#a39b8a';ctx.lineWidth=.85*z;
+  ctx.fillRect(c.x-4*z,c.y-3*z,8*z,6*z);ctx.strokeRect(c.x-4*z,c.y-3*z,8*z,6*z);
+  ctx.strokeStyle='#7e8e88';ctx.beginPath();ctx.moveTo(c.x+4*z,c.y);ctx.lineTo(c.x+9*z,c.y);ctx.lineTo(c.x+9*z,c.y-4*z);ctx.stroke();
+ }
+ ctx.restore();
+}
+function paintedWallArt(a,end,b,edgeIndex,zShift){
+ if(view.zoom<1||b.kind!=='storefront'||b.id%13!==0||edgeIndex!==0)return;
+ const dx=end.x-a.x,dy=end.y-a.y,len=Math.hypot(dx,dy);
+ if(len<27||zShift<14)return;
+ const mx=a.x+dx*.5,my=a.y+dy*.5-zShift*.52;
+ const size=Math.min(13,Math.max(5,5*view.zoom));
+ ctx.save();ctx.translate(mx,my);
+ // Tiny geometric sun-and-flower mural on selected facades.
+ ctx.fillStyle='#f8dfac';ctx.beginPath();ctx.arc(0,0,size*.7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#bd816e';for(let k=0;k<8;k++){const angle=k*Math.PI/4;ctx.beginPath();ctx.ellipse(Math.cos(angle)*size*.44,Math.sin(angle)*size*.44,size*.3,size*.15,angle,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle='#6c997e';ctx.beginPath();ctx.arc(0,0,size*.25,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function storefrontSign(a,end,b,edgeIndex,zShift){
+ if(view.zoom<1.05||b.kind!=='storefront'||edgeIndex!==0||b.id%7!==0)return;
+ const dx=end.x-a.x,dy=end.y-a.y,len=Math.hypot(dx,dy);
+ if(len<35||zShift<12)return;
+ const x=a.x+dx*.5,y=a.y+dy*.5-Math.min(zShift*.45,8*view.zoom),sc=view.zoom;
+ const names=['CAFE','BOOKS','BAKERY','SHOP','MARKET'];
+ const text=names[b.id%names.length];
+ ctx.save();ctx.fillStyle='#f5e6c8';ctx.strokeStyle='#9c7167';ctx.lineWidth=.8;
+ const sw=ctx.measureText(text).width+10*sc;
+ ctx.font='bold '+Math.max(7,6*sc)+'px system-ui';
+ const tw=Math.max(22*sc,ctx.measureText(text).width+8*sc);
+ ctx.fillRect(x-tw/2,y-5*sc,tw,9*sc);ctx.strokeRect(x-tw/2,y-5*sc,tw,9*sc);
+ ctx.fillStyle='#664f48';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y-.5*sc);ctx.restore();
+}
 function facadeDetail(a,end,b,edgeIndex,zShift){
  const dx=end.x-a.x,dy=end.y-a.y,length=Math.hypot(dx,dy),zoom=view.zoom;
  if(length<9 || zoom<.38)return;
@@ -204,9 +304,12 @@ function building(b){
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(bb.x,bb.y);ctx.lineTo(bb.x,bb.y-zShift);ctx.lineTo(a.x,a.y-zShift);ctx.closePath();
    ctx.fillStyle=depth>0?sideA:sideB;ctx.fill();ctx.strokeStyle='#6c736751';ctx.lineWidth=.7;ctx.stroke();
    facadeDetail(a,bb,b,i,zShift);
+   paintedWallArt(a,bb,b,i,zShift);
+   storefrontSign(a,bb,b,i,zShift);
  }
  ctx.beginPath();shape(p,b.h);ctx.fillStyle=b.roof;ctx.fill();ctx.lineWidth=Math.max(.6,view.zoom*.9);ctx.strokeStyle='#5b625773';ctx.stroke();
  roofDetail(b);
+ rooftopIllustrations(b);
  landmarkSign(b);
 }
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
@@ -237,6 +340,7 @@ function draw(){
  if(view.zoom>.9)for(const r of roads){if(r.w<9||r.p.length<2)continue;const p=r.p;for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<28)continue;for(let d=12;d<len-8;d+=23){const mid=d+3,dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;route([{x:a.x+dx*d,z:a.z+dz*d},{x:a.x+dx*mid,z:a.z+dz*mid}],.55,'#f3e6c5');}}}
  intersectionMarkings();
  streetLife();
+ streetFurniture();
  const sorted=buildings.slice().sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
  for(const b of sorted)building(b);
 }
@@ -312,7 +416,7 @@ async function loadTiles(){
     const response=await fetch('./tiles/manifest.json',{cache:'no-store'});
     if(!response.ok)return;
     const manifest=await response.json();
-    if(manifest.version!==3||manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
+    if(manifest.version!==4||manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
     const settled=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,index)=>new Promise((resolve,reject)=>{
       const col=index%TILE_COLS,row=Math.floor(index/TILE_COLS),img=new Image();
       img.onload=()=>resolve([col+','+row,img]);img.onerror=()=>reject(Error('Missing tile '+col+'-'+row));
