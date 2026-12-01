@@ -109,6 +109,9 @@ const {chromium}=require('playwright');
   if(geometry.cityBuildings!==cityCount||geometry.buildingsTotal<3700+cityCount)
    throw Error('City GIS buildings were not loaded into the real isometric geometry: '+JSON.stringify(geometry));
   console.log('Real buildings:',geometry.buildingsTotal,'including',cityCount,'official city GIS footprints');
+  // Property-card tests focus buildings at 2.3x where vectors are intentional.
+  // Return to downtown's tile-level zoom before asserting that baked tiles render.
+  await page.locator('#home').click();
   if(atlasMatches){
    await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
    const startTiles=await page.evaluate(()=>window.smallBakoTileState());
