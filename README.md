@@ -1,5 +1,7 @@
 # 🌴 Small Bako — Downtown Bakersfield miniature city
 
+**NEW:** Public-ready live photorealistic viewer starter is in [`photoreal/`](photoreal/) (Cesium frontend + Google Cloud Run proxy with Secret Manager). See [`photoreal/DEPLOY.md`](photoreal/DEPLOY.md) for the required one-time Cloud Run setup. The public page deliberately shows a setup message until the backend URL is configured; no API key is committed and visitors will not enter one.
+
 A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
 
 ## Main illustrated map (v1.3)
