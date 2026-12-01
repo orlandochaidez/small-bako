@@ -19,11 +19,27 @@
       Number.isFinite(o.lat)&&o.lat>=-90&&o.lat<=90&&
       Number.isFinite(o.height)&&Math.abs(o.height)<15000;
   }
-  function restore(){
-    try{const payload=JSON.parse(localStorage.getItem(STORAGE)||'null');
-      if(Array.isArray(payload?.objects))objects=payload.objects.filter(valid).slice(0,MAX);
-    }catch(e){message('Could not read saved world. You can import a JSON backup.');}
-    renderList();
+  async function restore(){
+    // Local edits override the published GitHub world, if this device has any.
+    let localFound=false;
+    try{
+      const raw=localStorage.getItem(STORAGE);
+      if(raw!==null){
+        const payload=JSON.parse(raw);
+        if(Array.isArray(payload?.objects)){objects=payload.objects.filter(valid).slice(0,MAX);localFound=true;}
+      }
+    }catch(e){message('Could not read saved browser world; trying published world instead.');}
+    if(!localFound){
+      try{
+        const response=await fetch('./world/world.json',{cache:'no-store'});
+        if(!response.ok)throw new Error('Published world file unavailable');
+        const payload=await response.json();
+        if(payload.format==='small-bako-world'&&payload.version===1&&Array.isArray(payload.objects))
+          objects=payload.objects.filter(valid).slice(0,MAX);
+        message('Loaded published Small Bako world. Add objects to customize it!');
+      }catch(e){message('Using an empty world. Export a JSON backup after editing.');}
+    }else message('Loaded your saved browser world. Export JSON to publish it to GitHub.');
+    renderList();redraw();
   }
   function save(){
     try{
