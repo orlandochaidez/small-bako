@@ -18,13 +18,13 @@ function initialize(){
   const road=state.roads[k];if(road.w<9)continue;
   for(let j=1;j<road.p.length;j++){
     const a=road.p[j-1],b=road.p[j],len=Math.hypot(b.x-a.x,b.z-a.z);
-    if(len>28&&len<900)pieces.push({a,b,len,seed:k*31+j*7});
+    if(len>28&&len<900)pieces.push({a,b,len,seed:k*31+j*7,oneWay:road.oneWay,oneWayDirection:road.oneWayDirection||1});
   }
  }
  // Deterministic selection, avoiding random changes on reload.
  pieces.sort((a,b)=>(a.seed*73%997)-(b.seed*73%997));
  actors=pieces.slice(0,Math.min(65,pieces.length)).map((p,i)=>({
-  ...p,t:(i*0.61803398875)%1,direction:i%3===0?-1:1,
+  ...p,t:(i*0.61803398875)%1,direction:p.oneWay?p.oneWayDirection:(i%3===0?-1:1),
   speed:6+(i*17%13),color:colors[i%colors.length]
  }));
  started=true;
