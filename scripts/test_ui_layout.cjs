@@ -10,7 +10,7 @@ function overlap(a,b,pad=2){
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
  try{
-  for(const [width,height] of [[1280,840],[820,700],[768,700],[390,844],[320,568]]){
+  for(const [width,height] of [[1600,900],[1280,840],[820,700],[768,700],[390,844],[320,568]]){
    const page=await browser.newPage({viewport:{width,height}});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
@@ -19,7 +19,7 @@ function overlap(a,b,pad=2){
    const check=async phase=>{
     await page.waitForTimeout(130); // single deferred ResizeObserver + rAF layout
     const boxes=await page.evaluate(()=>{
-     const ids=['header','#compassRose','#compassTip','#info','#bakoLive','#businessPanel','nav'];
+     const ids=['header','#compassRose','#compassTip','#info','#bakoLive','#businessPanel','nav','aside'];
      const out={};
      for(const selector of ids){
       const el=document.querySelector(selector);
@@ -35,7 +35,8 @@ function overlap(a,b,pad=2){
     const pairs=[['header','nav'],['header','#bakoLive'],['header','#businessPanel'],
      ['#bakoLive','nav'],['#businessPanel','nav'],['#info','nav'],
      ['#info','header'],['#bakoLive','#businessPanel'],['#info','#bakoLive'],
-     ['#info','#businessPanel']];
+     ['#info','#businessPanel'],['aside','header'],['aside','#bakoLive'],
+     ['aside','#businessPanel'],['aside','nav'],['aside','#info']];
     for(const [a,b] of pairs){
      if(overlap(rect(a),rect(b),2))
       throw Error(width+'x'+height+' '+phase+': '+a+' overlaps '+b+
