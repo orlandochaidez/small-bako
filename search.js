@@ -154,7 +154,9 @@ function render(){
   const icon=document.createElement('span');icon.textContent=ICON[item.kind]||'📍';
   const body=document.createElement('span');body.className='searchHitCopy';
   const title=document.createElement('strong');title.textContent=item.name;
-  const desc=document.createElement('small');desc.textContent=item.type;
+  const desc=document.createElement('small');
+  desc.textContent=item.address&&!String(item.type).toLowerCase().includes(item.address.toLowerCase())?
+   item.type+' · '+item.address:item.type;
   body.append(title,desc);btn.append(icon,body);
   btn.addEventListener('click',()=>choose(item));results.append(btn);
  }
