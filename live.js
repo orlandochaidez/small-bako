@@ -115,6 +115,14 @@ async function refreshAll(){
   }
  }finally{inFlight=false;refresh.disabled=false;refresh.removeAttribute('aria-busy');}
 }
+const collapse=el('liveCollapse');
+collapse.addEventListener('click',()=>{
+ const hidden=root.classList.toggle('collapsed');
+ collapse.textContent=hidden?'+':'−';
+ collapse.setAttribute('aria-expanded',String(!hidden));
+ collapse.setAttribute('aria-label',hidden?'Expand live information':'Collapse live information');
+ collapse.title=hidden?'Expand live information':'Collapse live information';
+});
 refresh.addEventListener('click',refreshAll);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(Date.now()-lastWeather>600000||Date.now()-lastAir>600000))refreshAll();});
 localClock();
