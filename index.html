@@ -5,7 +5,7 @@
 <title>Small Bako — Downtown Mini Map</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font:14px system-ui,sans-serif;background:#cbded0;color:#203936}
-#labelsLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#weatherFxLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#trafficLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#aircraftLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#businessLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#map.dragging{cursor:grabbing}
+#labelsLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#weatherFxLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#trafficLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#aircraftLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#transportLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#businessLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#map.dragging{cursor:grabbing}
 header{position:fixed;z-index:2;top:15px;left:15px;padding:16px 19px;background:#fffaf1ef;border-radius:17px;box-shadow:0 8px 30px #23342e23;max-width:min(380px,calc(100vw - 30px))}
 h1{margin:0;font-size:25px;letter-spacing:-1px}p{margin:5px 0 0;font-size:12px}#status{color:#496e64}
 nav{position:fixed;z-index:6;left:15px;bottom:15px;display:flex;flex-wrap:wrap;gap:7px;max-width:calc(100vw - 30px)}
@@ -58,6 +58,22 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 .aircraftSource{display:block;margin-top:6px;font-size:10px;color:#60776d}
 .aircraftSource a{color:#246757}
 @media(max-width:500px){.aircraftGrid{grid-template-columns:88px 1fr}#aircraftRadar{width:88px;height:88px}}
+.transitPanel{border-top:1px solid #cbd8cd;margin-top:13px;padding-top:11px;font-size:11px}
+.transitPanel strong{font-size:13px}
+#transitStatus{color:#5c786b;line-height:1.4;font-size:10px;margin:7px 0}
+.transitCounts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.transitCounts>div{border-radius:8px;padding:8px;background:#eff1e7;border:1px solid #e1e6da}
+.transitCounts b{display:block;font-size:12px;margin-bottom:2px}
+.transitCounts small{display:block;font-size:10px;color:#557164;line-height:1.45}
+#transitSceneToggle{font-size:10px;padding:6px 8px;box-shadow:none;margin:8px 0}
+#transitSceneToggle[aria-pressed="true"]{background:#e5ebdc}
+#railNote{color:#647a72;font-size:10px}
+#transportList{display:flex;flex-direction:column;gap:3px;margin:6px 0;max-height:106px;overflow:auto}
+#transportList button{padding:5px 6px;font-size:10px;text-align:left;box-shadow:none}
+#transportList small{color:#65786f}
+.transitSource{font-size:10px;color:#637c72;line-height:1.45;margin:5px 0}
+.transitSource a{font-size:10px}
+
 
 #businessPanel{position:fixed;right:16px;bottom:62px;z-index:5;width:310px;max-width:calc(100vw - 20px);max-height:min(390px,65vh);overflow:auto;padding:13px;background:#fffaf1f7;box-shadow:0 10px 32px #2943363d;border:1px solid #ccd9cf;border-radius:15px}
 #businessPanel[hidden]{display:none}
@@ -91,7 +107,7 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 </style>
 </head>
 <body>
-<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
+<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
 <header><h1>🌴 Small Bako</h1><p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading mapped roads and buildings…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
@@ -137,6 +153,18 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
     <div id="aircraftDetail" hidden></div>
     <span class="aircraftSource"><a id="aircraftSource" href="https://www.adsb.lol/" target="_blank" rel="noopener noreferrer">adsb.lol contributors · ODbL</a> · 5-min snapshots, delayed · not for navigation</span>
   </section>
+  <section class="transitPanel" aria-label="Real buses and trains plus illustrated transport">
+    <strong>🚌🚆 Bako transit</strong>
+    <div id="transitStatus" role="status">Connecting real-time vehicle feeds…</div>
+    <div class="transitCounts">
+      <div><b>🚌 Reported buses</b><small id="liveBusCount">Checking GPS…</small></div>
+      <div><b>🚆 Reported trains</b><small id="liveTrainCount">Checking GPS…</small></div>
+    </div>
+    <div id="transportList" aria-label="Last reported positions of nearby vehicles"></div>
+    <button type="button" id="transitSceneToggle" aria-pressed="true" title="Decorative mini vehicles move along mapped streets and rails; this is not live tracking">🎨 Hide model motion</button>
+    <div id="railNote">Loading mapped rail geometry…</div>
+    <p class="transitSource">Actual buses: <a href="https://getbus.org/" target="_blank" rel="noopener noreferrer">GET</a> / <a href="https://kerntransit.org/" target="_blank" rel="noopener noreferrer">Kern Transit</a> GTFS-Realtime vehicle observations. Trains: <a href="https://amtraker.com" target="_blank" rel="noopener noreferrer">Amtraker</a> community data (ODC-By 1.0, unofficial). Tracks: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM</a> (ODbL). Live markers show only recent reported positions. Model motion is simulated, not real routes, live schedules, or GPS.</p>
+  </section>
   <div id="weatherUpdated" role="status" aria-live="polite">Weather data loading…</div>
   <div class="liveSources">Model estimates, not street sensors · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> / <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener noreferrer">CAMS ENSEMBLE</a></div>
  </div>
@@ -173,6 +201,8 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 <button id="streetCheck" type="button" aria-pressed="false" title="Click mapped roads to inspect real OSM names and road types">🛣️ Street Check</button>
 <button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">＋</button><button id="zoomOut" aria-label="Zoom out" title="Zoom out (-)">－</button>
 <button id="trafficToggle" aria-pressed="true">🚗 Hide moving cars</button>
+<button id="busToggle" aria-pressed="true" title="Toggle observed buses and clearly labeled simulated buses">🚌 Hide buses</button>
+<button id="trainToggle" aria-pressed="true" title="Toggle observed trains and decorative rail models on mapped tracks">🚆 Hide trains</button>
 <button id="aircraftToggle" aria-pressed="true">✈️ Hide aircraft</button>
 <button id="businessToggle" aria-pressed="false">🏪 Businesses</button>
 <button id="labelToggle" aria-pressed="true">🏷️ Hide labels</button>
@@ -181,6 +211,6 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=25" defer></script><script src="./traffic.js?v=13" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=4" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=3" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=25" defer></script><script src="./traffic.js?v=13" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=1" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=4" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=3" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
