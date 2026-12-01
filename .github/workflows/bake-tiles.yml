@@ -14,6 +14,7 @@ on:
   workflow_run:
     workflows:
       - Refresh real downtown map data
+      - Expand official Bakersfield GIS buildings
     types:
       - completed
 permissions:
