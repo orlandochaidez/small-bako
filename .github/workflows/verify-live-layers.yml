@@ -1,0 +1,33 @@
+name: Verify Small Bako live layers
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/verify-live-layers.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify flight feed can be read from public GitHub Pages
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import urllib.request, json
+          url="https://raw.githubusercontent.com/orlandochaidez/small-bako/aircraft-feed/data/live-aircraft.json?smoke=1"
+          request=urllib.request.Request(url,headers={"Origin":"https://orlandochaidez.github.io","User-Agent":"SmallBakoSmokeTest/1.0"})
+          with urllib.request.urlopen(request,timeout=25) as response:
+              cors=response.headers.get("Access-Control-Allow-Origin")
+              data=json.load(response)
+          print("Raw GitHub flight feed CORS header:",cors)
+          print("Flight feed:",data.get("source"),"at",data.get("observed_at"),"count",len(data.get("aircraft",[])))
+          assert cors in ("*","https://orlandochaidez.github.io"),"Flight feed CORS blocked"
+          assert data.get("source") in ("adsb.lol","adsb.fi") and isinstance(data.get("aircraft"),list)
+          with urllib.request.urlopen("https://orlandochaidez.github.io/small-bako/data/businesses.json",timeout=25) as response:
+              businesses=json.load(response)
+          print("Real OSM businesses visible on Pages:",len(businesses.get("places",[])))
+          assert len(businesses.get("places",[]))>=25
+          PY
