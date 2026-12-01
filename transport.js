@@ -501,7 +501,8 @@ let last=0;
 function tick(now){
  requestAnimationFrame(tick);
  if(document.hidden){last=now;return;}
- const view=state();const dt=last?clamp((now-last)/1000,0,.05):0;last=now;
+ if(last&&now-last<32)return;
+ const view=state();const dt=last?clamp((now-last)/1000,0,.07):0;last=now;
  if(!view?.ready)return;
  ctx.clearRect(0,0,w,h);liveVehiclePins=[];painted={buses:0,trains:0,sceneBuses:0,sceneTrains:0};
  drawRail(view);
