@@ -9,6 +9,7 @@ on:
       - 'tiles/manifest.json'
       - 'tiles/*.webp'
       - 'live.js'
+      - 'compass.js'
       - 'illustrated.js'
       - 'time-lighting.js'
       - 'traffic.js'
@@ -50,6 +51,7 @@ jobs:
           node --check businesses.js
           node --check weather-effects.js
           node --check illustrated.js
+          node --check compass.js
           node --check scripts/bake_tiles.cjs
           node --check scripts/test_tile_artifacts.cjs
           node scripts/test_tile_artifacts.cjs
