@@ -61,6 +61,7 @@ def road_samples(geometry):
 
 def fetch_city_lines():
     results={}
+    skipped_city_object_ids=[]
     headers={"User-Agent":"SmallBakoStreetQA/1.0 (https://github.com/orlandochaidez/small-bako)"}
     # This older ArcGIS deployment has inconsistent pagination. Ask for IDs
     # intersecting each small section, then retrieve by objectIds in batches.
@@ -86,24 +87,30 @@ def fetch_city_lines():
         ids=id_payload.get("objectIds")
         if not isinstance(ids,list):
             raise RuntimeError(f"City GIS ID query had no objectIds for slice {section+1}")
-        print(f"City GIS slice {section+1}/{sections}: {len(ids)} road IDs",flush=True)
-        for begin in range(0,len(ids),120):
-            chunk=ids[begin:begin+120]
+        print(f"City GIS slice {section+1}/{sections}: {l        def pull_batch(chunk):
+            if not chunk:return
             fields={
+                "where":"1=1",
                 "objectIds":",".join(str(value) for value in chunk),
                 "outFields":"OBJECTID,NAME,PREFIX,SUFFIX,TYPE,CLASS",
                 "returnGeometry":"true","outSR":"4326","f":"json",
             }
-            detail_req=urllib.request.Request(
-                CITY_URL+"?"+urllib.parse.urlencode(fields),headers=headers
-            )
-            with urllib.request.urlopen(detail_req,timeout=48) as response:
-                payload=json.load(response)
-            if "error" in payload:
-                raise RuntimeError(f"City GIS road batch failed: {payload['error']}")
-            features=payload.get("features")
-            if not isinstance(features,list):
-                raise RuntimeError("City GIS road ID query missing features")
+            try:
+                req=urllib.request.Request(CITY_URL+"?"+urllib.parse.urlencode(fields),headers=headers)
+                with urllib.request.urlopen(req,timeout=48) as response:
+                    payload=json.load(response)
+                if "error" in payload:raise RuntimeError(str(payload["error"]))
+                features=payload.get("features")
+                if not isinstance(features,list):raise RuntimeError("Missing feature list")
+            except Exception as exc:
+                if len(chunk)>1:
+                    middle=len(chunk)//2
+                    pull_batch(chunk[:middle])
+                    pull_batch(chunk[middle:])
+                    return
+                skipped_city_object_ids.append(chunk[0])
+                print(f"City GIS individual road {chunk[0]} could not be read: {exc}",flush=True)
+                return
             for feature in features:
                 a=feature.get("attributes") or {}
                 geom=feature.get("geometry") or {}
@@ -117,8 +124,13 @@ def fetch_city_lines():
                     if len(path)<2:continue
                     clean.append([xy((v[1],v[0])) for v in path if len(v)>=2])
                 if clean:results[obj]={"name":name,"key":canon(name),"paths":clean}
+
+        for begin in range(0,len(ids),60):
+            pull_batch(ids[begin:begin+60])
+ey":canon(name),"paths":clean}
         time.sleep(.25)
-    if len(results)<100:raise RuntimeError(f"Too few City GIS roads: {len(results)}")
+    if len(results)<100:raise RuntimeError(f"Too few City GIS roads: {len(results)}; skipped {len(skipped_city_object_ids)}")
+    print(f"City GIS downloaded {len(results)} unique features; {len(set(skipped_city_object_ids))} IDs could not be checked",flush=True)
     return results
 
 
