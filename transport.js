@@ -234,8 +234,10 @@ function status(){
  const get=reports.find(r=>r.agency?.includes('Golden Empire'));
  const kern=reports.find(r=>r.agency==='Kern Transit');
  const am=reports.find(r=>r.agency?.startsWith('Amtraker')&&r.status==='ok');
- const currentBuses=(live?(feed.buses||[]):filter(b=>age(b.observed_at)<720)):[]).filter(b=>age(b.observed_at)>= -120);
- const currentTrains=(live?(feed.trains||[]):filter(t=>age(t.observed_at)<900)):[]).filter(t=>age(t.observed_at)>= -120);
+ const currentBuses=(live?(feed.buses||[]).filter(b=>age(b.observed_at)<720):[])
+  .filter(b=>age(b.observed_at)>= -120);
+ const currentTrains=(live?(feed.trains||[]).filter(t=>age(t.observed_at)<900):[])
+  .filter(t=>age(t.observed_at)>= -120);
  const inMap=arr=>arr.filter(p=>p.lat>=35.3525&&p.lat<=35.3792&&p.lon>=-119.0265&&p.lon<=-119.0115);
  if(liveBusCount)liveBusCount.textContent=currentBuses.length+' recent nearby · '+inMap(currentBuses).length+' in city map';
  if(liveTrainCount)liveTrainCount.textContent=currentTrains.length+' recent nearby · '+inMap(currentTrains).length+' in city map';
