@@ -9,7 +9,7 @@
 header{position:fixed;z-index:2;top:15px;left:15px;padding:16px 19px;background:#fffaf1ef;border-radius:17px;box-shadow:0 8px 30px #23342e23;max-width:min(380px,calc(100vw - 30px))}
 h1{margin:0;font-size:25px;letter-spacing:-1px}p{margin:5px 0 0;font-size:12px}#status{color:#496e64}
 nav{position:fixed;z-index:2;left:15px;bottom:15px;display:flex;flex-wrap:wrap;gap:7px;max-width:calc(100vw - 30px)}
-button,a.control{appearance:none;background:#fffaf1f2;border:1px solid #e0e3d4;border-radius:10px;padding:10px 12px;color:#21433c;font:600 12px system-ui;cursor:pointer;text-decoration:none;box-shadow:0 4px 14px #24412b18}button:hover,a.control:hover{background:#dcefe2}
+button,a.control{appearance:none;background:#fffaf1f2;border:1px solid #e0e3d4;border-radius:10px;padding:10px 12px;color:#21433c;font:600 12px system-ui;cursor:pointer;text-decoration:none;box-shadow:0 4px 14px #24412b18}button:hover,a.control:hover{background:#dcefe2}button:focus-visible,a.control:focus-visible{outline:3px solid #357d72;outline-offset:2px}
 #info{position:fixed;z-index:2;right:15px;top:15px;max-width:min(280px,40vw);padding:12px 15px;background:#fffaf1ed;border-radius:12px;box-shadow:0 5px 22px #203b2c22;font-size:12px}#info[hidden]{display:none}
 aside{position:fixed;right:15px;bottom:15px;background:#fffaf1dc;padding:8px 10px;border-radius:9px;font-size:11px}
 a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13px}h1{font-size:21px}nav{left:8px;bottom:8px}aside{display:none}#info{top:auto;bottom:75px;left:8px;right:auto;max-width:90vw}}
@@ -17,20 +17,20 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 </head>
 <body>
 <canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas>
-<header><h1>🌴 Small Bako</h1><p>Downtown Bakersfield · Isometric mini map</p><p id="status">Loading real downtown geometry…</p></header>
+<header><h1>🌴 Small Bako</h1><p>Downtown Bakersfield · Explore the mini city</p><p id="status">Loading real downtown geometry…</p></header>
 <div id="info" hidden></div>
 <nav>
 <button id="fox">🎭 Fox Theater</button>
 <button id="padre">🏨 Padre Hotel</button>
-<button id="home">⌖ Downtown</button>
-<button id="zoomIn">＋</button><button id="zoomOut">－</button>
+<button id="home" title="Reset map view (0)">⌖ Downtown</button>
+<button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">＋</button><button id="zoomOut" aria-label="Zoom out" title="Zoom out (-)">－</button>
 <button id="trafficToggle" aria-pressed="true">🚗 Hide moving cars</button>
 <button id="labelToggle" aria-pressed="true">🏷️ Hide labels</button>
 <button id="export">↓ Save illustration</button>
 <a class="control" href="./three.html">🏙️ 3D miniature</a>
 
 </nav>
-<aside>Pan: drag · Zoom: wheel/pinch · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></aside>
-<script src="./illustrated.js?v=13" defer></script><script src="./traffic.js?v=12" defer></script><script src="./labels.js?v=12" defer></script>
+<aside>Drag to pan · Scroll/pinch to zoom · Double-click to zoom · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></aside>
+<script src="./illustrated.js?v=15" defer></script><script src="./traffic.js?v=12" defer></script><script src="./labels.js?v=12" defer></script>
 </body>
 </html>
