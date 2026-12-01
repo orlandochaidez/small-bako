@@ -4,6 +4,11 @@ on:
   push:
     paths:
       - 'scripts/test_live_layers.cjs'
+      - 'transport.js'
+      - 'scripts/fetch_transit.py'
+      - 'scripts/fetch_rails.py'
+      - 'data/railways.json'
+      - 'scripts/test_live_layers.cjs'
       - 'businesses.js'
       - 'storefront-art.js'
       - 'scripts/test_storefront_art.cjs'
@@ -25,6 +30,16 @@ jobs:
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
+      - name: Check transit scripts parse and no JavaScript errors
+        run: |
+          node --check transport.js
+          python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py
+          python3 - <<'PY'
+          import json
+          data=json.load(open('data/railways.json'))
+          assert len(data['segments'])>=1
+          print('Mapped OSM rail segments:',len(data['segments']))
+          PY
       - name: Test map-point and named building matching
         run: node scripts/test_storefront_art.cjs
       - name: Start local map server
