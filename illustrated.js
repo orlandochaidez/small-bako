@@ -754,6 +754,9 @@ function endPointer(e){
    const r=findRoadAt(e.clientX,e.clientY);
    if(r)showRoadInfo(r);
    else {selectedRoad=null;info.textContent='No mapped roadway at that spot. Try clicking nearer a street.';info.hidden=false;update();}
+  }else if(window.smallBakoPropertyState?.().enabled&&
+   window.SmallBakoPropertyExplorer?.hitTest(e.clientX,e.clientY)){
+   // In parcel mode, a parcel takes priority over storefront pins.
   }else{
    const business=window.smallBakoBusinessHitTest?.(e.clientX,e.clientY);
    if(business){window.smallBakoBusinessShow?.(business);info.hidden=true;}
@@ -764,11 +767,9 @@ function endPointer(e){
      const transitStop=window.smallBakoTransitStopHitTest?.(e.clientX,e.clientY);
      if(transitStop){window.smallBakoTransitShowStop?.(transitStop);}
      else {
-      if(!window.SmallBakoPropertyExplorer?.hitTest(e.clientX,e.clientY)){
-       const b=hitTest(e.clientX,e.clientY);
-       if(b)showBuildingInfo(b);
-       else info.hidden=true;
-      }
+      const b=hitTest(e.clientX,e.clientY);
+      if(b)showBuildingInfo(b);
+      else info.hidden=true;
      }
     }
    }
