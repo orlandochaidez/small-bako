@@ -177,6 +177,34 @@ aside{top:15px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);z-inde
 @media(max-width:500px){header{width:calc(100vw - 16px);max-width:none}
  #bakoLive.collapsed{width:min(250px,calc(100vw - 16px))}
  #businessPanel{width:min(280px,calc(100vw - 16px))}}
+/* Live search stays inside the compass/header panel, not above the map cards. */
+header{width:min(380px,calc(100vw - 30px))}
+#searchWidget{margin-top:10px;min-width:0}
+.searchBar{display:flex;align-items:center;gap:5px;border:1px solid #bad2c6;background:#fffefa;
+ border-radius:10px;padding:2px 4px 2px 9px;box-shadow:0 2px 8px #24412b12}
+#mapSearch{appearance:none;border:0;outline:0;background:transparent;flex:1;width:0;min-width:0;
+ color:#24463e;font:600 12px system-ui;padding:8px 0}
+#mapSearch:focus-visible{outline:0}
+.searchBar:focus-within{border-color:#4d8b77;box-shadow:0 0 0 2px #72b09b45}
+#searchClear{box-shadow:none;padding:4px 8px;font-size:14px;min-width:28px;background:#edf2e9}
+#searchStatus{display:block;font-size:10px;color:#60766a;margin:4px 1px 0;line-height:1.35}
+#searchResults{display:flex;flex-direction:column;max-height:min(26dvh,235px);
+ overflow-y:auto;overscroll-behavior:contain;border:1px solid #c8dbcc;border-radius:9px;
+ padding:4px;margin-top:6px;background:#fffdf6}
+#searchResults[hidden]{display:none}
+.searchHit{display:flex;gap:9px;align-items:center;padding:8px 7px;width:100%;text-align:left;
+ min-height:40px;box-shadow:none;border:0;border-radius:7px;background:transparent}
+.searchHit:hover,.searchHit[aria-selected="true"]{background:#dcefe2}
+.searchHitCopy{min-width:0;display:flex;flex-direction:column;gap:2px}
+.searchHitCopy strong{font-size:11px;font-weight:750;overflow-wrap:anywhere}
+.searchHitCopy small{font-size:10px;color:#617568;overflow-wrap:anywhere}
+.searchEmpty{font-size:11px;line-height:1.45;color:#5f756b;padding:9px 7px}
+#searchPin{position:fixed;z-index:3;pointer-events:none;transform:translate(-50%,-95%);
+ padding:5px 7px;border-radius:50%;font-size:17px;color:#3a7864;background:#fff3d9e8;
+ border:2px solid #d6a64e;box-shadow:0 2px 10px #24412b55}
+#searchPin[hidden]{display:none}
+header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-reserve,95px) - 28px);overflow:auto}
+@media(max-width:650px){#searchResults{max-height:min(24dvh,180px)}}
 </style>
 </head>
 <body>
@@ -206,7 +234,14 @@ aside{top:15px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);z-inde
 </div>
 </div>
 <div id="compassTip" role="note" hidden><strong>🧭 North ↗</strong><div>The map is fixed in an isometric view: north points toward the upper right. The compass is map-based, not your phone's heading sensor.</div></div>
-<p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading mapped roads and buildings…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p></header>
+<p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading mapped roads and buildings…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p>
+<div id="searchWidget" role="search" aria-label="Search Small Bako mapped places">
+ <div class="searchBar"><span aria-hidden="true">🔎</span><input id="mapSearch" type="search" autocomplete="off" spellcheck="false"
+  placeholder="Search streets, places, APNs…" aria-label="Search streets, businesses, buildings, addresses and APNs in mapped Downtown to Brundage" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchResults"/>
+ <button type="button" id="searchClear" aria-label="Clear map search">×</button></div>
+ <small id="searchStatus" role="status" aria-live="polite">Search businesses, streets, landmarks, addresses &amp; APNs</small>
+ <div id="searchResults" role="listbox" aria-label="Mapped search suggestions" hidden></div>
+</div></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
  <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
@@ -306,6 +341,7 @@ aside{top:15px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);z-inde
   <div id="businessDetail" hidden></div>
   <p class="businessNote">Business names and points: OpenStreetMap + Overture. Mini storefronts, awnings and signs are ORIGINAL illustrations, not real photos, logos, building occupancy claims or storefront surveys. Only exact OSM way/name matches get building-linked cards. Listings can be outdated.</p>
 </section>
+<div id="searchPin" aria-hidden="true" hidden>⌖</div>
 <div id="info" hidden></div>
 <nav aria-label="Map controls; swipe horizontally for more on mobile">
 <button id="fox">🎭 Fox Theater</button>
@@ -327,6 +363,6 @@ aside{top:15px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);z-inde
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./ui-layout.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=32" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./ui-layout.js?v=1" defer></script><script src="./search.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=32" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
