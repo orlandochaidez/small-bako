@@ -46,10 +46,12 @@ function drawCar(a,project,zoom){
 }
 function tick(now){
  requestAnimationFrame(tick);
- if(!running){ctx.clearRect(0,0,w,h);last=now;return;}
+ if(document.hidden||!running){last=now;return;}
+ // Vehicle animation uses 30 fps; map interactions keep more CPU/GPU time.
+ if(last&&now-last<32)return;
  const state=window.smallBakoTrafficState?.();
  if(!state?.ready||!started){last=now;return;}
- const elapsed=Math.min(0.04,Math.max(0,(now-last)/1000||0));last=now;
+ const elapsed=Math.min(0.07,Math.max(0,(now-last)/1000||0));last=now;
  ctx.clearRect(0,0,w,h);
  if(state.zoom<.36)return;
  for(const a of actors){a.t=(a.t+a.direction*elapsed*a.speed/a.len+1)%1;drawCar(a,state.project,state.zoom);}
@@ -57,7 +59,7 @@ function tick(now){
 btn?.addEventListener('click',()=>{
  running=!running;btn.textContent=running?'🚗 Hide moving cars':'🚗 Show moving cars';
  btn.setAttribute('aria-pressed',String(running));
- if(running)last=performance.now();
+ if(running)last=performance.now();else ctx.clearRect(0,0,w,h);
 });
 window.addEventListener('resize',resize);
 window.addEventListener('small-bako-roads-ready',initialize);
