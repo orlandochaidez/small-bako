@@ -1,0 +1,28 @@
+{
+  "generated_at_utc": "2026-12-01T10:21:33.206592+00:00",
+  "map_scope": "Downtown Bakersfield through Brundage Lane",
+  "snapshot_source": "OpenStreetMap roadway centerlines (not surveyed pavement edges)",
+  "total_osm_road_ways": 905,
+  "named_osm_road_ways": 345,
+  "highway_types": {
+    "living_street": 4,
+    "pedestrian": 2,
+    "primary": 17,
+    "residential": 133,
+    "secondary": 80,
+    "service": 577,
+    "tertiary": 82,
+    "unclassified": 10
+  },
+  "road_width_tag_count": 0,
+  "road_lane_tag_count": 29,
+  "unmapped_widths_use_visual_estimates": 876,
+  "duplicate_osm_way_ids": [],
+  "geometry_review_candidates": [],
+  "city_comparison": {
+    "status": "unavailable",
+    "reason": "City GIS query returned {'code': 400, 'message': 'Invalid or missing input parameters.', 'details': []}",
+    "city_gis_source": "https://gis.bakersfieldcity.us/webmaps/rest/services/General/Transportation/MapServer/4",
+    "disclaimer": "No official verification took place. Map remains OSM-only."
+  }
+}
