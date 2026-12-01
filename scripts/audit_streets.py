@@ -99,7 +99,8 @@ def fetch_city_lines():
                 req=urllib.request.Request(CITY_URL+"?"+urllib.parse.urlencode(fields),headers=headers)
                 with urllib.request.urlopen(req,timeout=48) as response:
                     payload=json.load(response)
-                if "error" in payload:raise RuntimeError(str(payload["error"]))
+                if 'error' in payload:
+                    raise RuntimeError(repr(payload.get('error')))
                 features=payload.get("features")
                 if not isinstance(features,list):raise RuntimeError("Missing feature list")
             except Exception as exc:
