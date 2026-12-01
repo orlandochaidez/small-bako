@@ -92,7 +92,7 @@ function resolve(id,t,points){
  const floorCount=levels(t['building:levels']);
  const minH=distance(t.min_height)||0;
  const roofShape=String(t['roof:shape']||'flat').toLowerCase();
- const roofHeight=distance(t['roof:height']);
+ const roofHeight=distance(t['roof:height'])??(levels(t['roof:levels'])!==null?levels(t['roof:levels'])*3.1:null);
  let h,source;
  if(exact!==null){h=exact;source='mapped height';}
  else if(floorCount!==null){h=floorCount*3.1+(roofHeight||0);source='mapped floors';}
@@ -119,7 +119,7 @@ function resolve(id,t,points){
  const roof=color(t['roof:colour']||t['roof:color'],paint[1],t['roof:material']);
  return {
   id,points,cx:f.cx,cz:f.cz,area:f.area,h,
-  floorCount,roofShape,roofRise,
+  floorCount,roofShape,roofRise,roofOrientation:String(t['roof:orientation']||'along').toLowerCase(),
   baseHeight:Math.min(minH,h-1),kind,wall:walls,roof,
   name:t.name||'Mapped building',
   heightSource:source,heightTagged:realHeight,roofTagged:!!t['roof:shape'],
