@@ -1,4 +1,4 @@
-/* Small Bako illustrated map v0.7. Source: OSM geometry, no Google imagery or AI redraw. */
+/* Small Bako illustrated map v1.0. Source: OSM geometry, no Google imagery or AI redraw. */
 (()=>{
 'use strict';
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d',{alpha:false});
@@ -68,6 +68,90 @@ function streetLife(){
    }
  }
 }
+function facadeDetail(a,end,b,edgeIndex,zShift){
+ const dx=end.x-a.x,dy=end.y-a.y,length=Math.hypot(dx,dy),zoom=view.zoom;
+ if(length<9 || zoom<.38)return;
+ const count=Math.min(12,Math.floor(length/Math.max(8,8*zoom)));
+ if(count<1)return;
+ const lowRise=b.kind==='storefront'||b.kind==='landmark';
+ const floors=Math.max(1,Math.min(10,Math.round(b.h/3.6)));
+ const top=zShift;
+ // Fine decorative floor trim for historic / commercial buildings.
+ if(b.kind==='office'||b.kind==='hotel'||b.kind==='landmark'){
+   ctx.strokeStyle=b.kind==='landmark'?'#e7c99a':'#f5ede0a1';
+   ctx.lineWidth=Math.max(.7,zoom*.8);
+   for(let floor=1;floor<floors;floor++){
+     const lift=top*floor/floors;
+     if(lift>top-3)return;
+     ctx.beginPath();ctx.moveTo(a.x,a.y-lift);ctx.lineTo(end.x,end.y-lift);ctx.stroke();
+   }
+ }
+ if(lowRise&&edgeIndex%2===0&&length>16*zoom){
+   // Storefront awning and glass, attached to the ground floor.
+   const awningLift=Math.min(top*.48,Math.max(3,3.8*zoom)),awningDepth=2.3*zoom;
+   for(let k=0;k<count;k++){
+     const f0=(k+.08)/count,f1=(k+.92)/count;
+     const x0=a.x+dx*f0,y0=a.y+dy*f0-awningLift;
+     const x1=a.x+dx*f1,y1=a.y+dy*f1-awningLift;
+     ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineTo(x1+awningDepth,y1+awningDepth);ctx.lineTo(x0+awningDepth,y0+awningDepth);ctx.closePath();
+     ctx.fillStyle=['#c97061','#f3d7a3','#79a4a0','#8caa84'][(b.id+k)%4];ctx.fill();
+     ctx.strokeStyle='#fff0d4a0';ctx.lineWidth=.6;ctx.stroke();
+     const mx=a.x+dx*(k+.5)/count,my=a.y+dy*(k+.5)/count;
+     ctx.fillStyle='#9bbfc9';ctx.fillRect(mx-1.4*zoom,my-2.1*zoom,2.8*zoom,3.1*zoom);
+   }
+ }
+ if(zShift<8*zoom)return;
+ for(let k=0;k<count;k++){
+   const t=(k+.5)/count;
+   for(let floor=lowRise?2:1;floor<Math.min(floors,9);floor++){
+     const lift=top*(floor+.12)/(floors+.2);
+     const x=a.x+dx*t,y=a.y+dy*t-lift;
+     const ww=Math.max(1.6,Math.min(4.3*zoom,length/(count*2.4))),hh=Math.max(2,zoom*3.1);
+     ctx.fillStyle=b.kind==='hotel'?'#739ba0':'#86aab0';
+     ctx.fillRect(x-ww/2,y-hh/2,ww,hh);
+     ctx.fillStyle='#dbe9d8b8';ctx.fillRect(x-ww/2,y-hh/2,ww,Math.max(.5,hh*.25));
+   }
+ }
+}
+function roofDetail(b){
+ if(view.zoom<.36)return;
+ const center=screen(b.cx,b.cz,b.h),zoom=view.zoom;
+ const style=b.id%5;
+ ctx.save();
+ if(b.kind==='hotel'||style===0){
+   // Roof parapet accent, deliberately stylized instead of real architecture survey.
+   ctx.beginPath();shape(b.points,b.h+1);
+   ctx.strokeStyle=b.kind==='hotel'?'#a87865':'#eee0ca';ctx.lineWidth=Math.max(1,1.6*zoom);ctx.stroke();
+ }
+ if(style===1||style===3||b.kind==='office'){
+   for(let j=0;j<2;j++){
+     const x=center.x+(j*9-5)*zoom,y=center.y+(j*3-2)*zoom;
+     ctx.fillStyle='#8caaa0';ctx.fillRect(x,y,7*zoom,4*zoom);
+     ctx.fillStyle='#bdc8bd';ctx.fillRect(x+1*zoom,y-1.6*zoom,6*zoom,2*zoom);
+     ctx.strokeStyle='#75857b';ctx.lineWidth=.65;ctx.strokeRect(x,y,7*zoom,4*zoom);
+   }
+ }else if(style===2){
+   ctx.fillStyle='#e9e1cf';ctx.fillRect(center.x-7*zoom,center.y-4*zoom,12*zoom,6*zoom);
+   ctx.strokeStyle='#9b9e91';ctx.lineWidth=zoom;ctx.strokeRect(center.x-7*zoom,center.y-4*zoom,12*zoom,6*zoom);
+ }
+ ctx.restore();
+}
+function landmarkSign(b){
+ if(view.zoom<.42)return;
+ const text=b.kind==='landmark'?'FOX THEATER':b.kind==='hotel'?'PADRE HOTEL':null;
+ if(!text)return;
+ const s=screen(b.cx,b.cz,b.h+(b.kind==='landmark'?6:4)),zoom=view.zoom;
+ const boxW=(text.length*7.4+20)*zoom,boxH=19*zoom;
+ ctx.save();
+ ctx.fillStyle=b.kind==='landmark'?'#fff0cb':'#f4ddc2';
+ ctx.strokeStyle=b.kind==='landmark'?'#a65343':'#855b4f';
+ ctx.lineWidth=Math.max(1,2*zoom);
+ ctx.fillRect(s.x-boxW/2,s.y-boxH/2,boxW,boxH);ctx.strokeRect(s.x-boxW/2,s.y-boxH/2,boxW,boxH);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold '+Math.max(8,10*zoom)+'px system-ui';
+ ctx.fillStyle=b.kind==='landmark'?'#7c403b':'#634840';
+ ctx.fillText(text,s.x,s.y);ctx.restore();
+}
 function building(b){
  const p=b.points;if(p.length<3)return;const h=b.h,zShift=b.h*view.zoom*.82;
  // A soft illustrated footprint shadow, independent of any Google 3D imagery.
@@ -80,25 +164,11 @@ function building(b){
    const depth=(p[i+1].x-p[i].x)+(p[i+1].z-p[i].z);
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(bb.x,bb.y);ctx.lineTo(bb.x,bb.y-zShift);ctx.lineTo(a.x,a.y-zShift);ctx.closePath();
    ctx.fillStyle=depth>0?sideA:sideB;ctx.fill();ctx.strokeStyle='#6c736751';ctx.lineWidth=.7;ctx.stroke();
-   if(i%2===0&&b.h>10&&view.zoom>.65){
-     const len=Math.hypot(bb.x-a.x,bb.y-a.y),cols=Math.min(8,Math.floor(len/11)),floors=Math.min(7,Math.floor(zShift/12));
-     if(cols>0&&floors>0){
-       for(let c=1;c<=cols;c++)for(let f=1;f<=floors;f++){
-         const t=c/(cols+1),x=a.x+(bb.x-a.x)*t,y=a.y+(bb.y-a.y)*t-zShift*(f/(floors+1));
-         ctx.fillStyle='#6e9d9cb3';ctx.fillRect(x-1.7,y-2,3.4,4);
-       }
-     }
-   }
+   facadeDetail(a,bb,b,i,zShift);
  }
  ctx.beginPath();shape(p,b.h);ctx.fillStyle=b.roof;ctx.fill();ctx.lineWidth=Math.max(.6,view.zoom*.9);ctx.strokeStyle='#5b625773';ctx.stroke();
- if(b.h>12&&b.id%4===0&&view.zoom>.43){
-   const center=screen(b.cx,b.cz,b.h);ctx.fillStyle='#a0a99e';ctx.fillRect(center.x-3*view.zoom,center.y-4*view.zoom,6*view.zoom,4*view.zoom);
- }
- if(b.id===59516616&&view.zoom>.48){
-   const s=screen(b.cx,b.cz,b.h+6);ctx.fillStyle='#ffefc8';ctx.strokeStyle='#a65343';ctx.lineWidth=2;const tw=76*view.zoom,th=19*view.zoom;
-   ctx.fillRect(s.x-tw/2,s.y-th/2,tw,th);ctx.strokeRect(s.x-tw/2,s.y-th/2,tw,th);
-   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.max(8,12*view.zoom)+'px system-ui';ctx.fillStyle='#7c403b';ctx.fillText('FOX THEATER',s.x,s.y);
- }
+ roofDetail(b);
+ landmarkSign(b);
 }
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
 function draw(){
@@ -165,7 +235,13 @@ async function load(){
        const hasHeight=Number.isFinite(hRaw)&&hRaw>0||Number.isFinite(floors)&&floors>0;
        const h=Number.isFinite(hRaw)&&hRaw>0?hRaw:Number.isFinite(floors)&&floors>0?floors*3.2:8+element.id%23;
        const id=Math.abs(element.id||1),cx=points.reduce((s,p)=>s+p.x,0)/points.length,cz=points.reduce((s,p)=>s+p.z,0)/points.length;
-       const b={points,id,cx,cz,h:Math.min(90,h),color:palette[id%palette.length],roof:roofs[id%roofs.length],name:tags.name||'Downtown building',estimated:!hasHeight};
+       const kind=id===59516616?'landmark':id===59480517?'hotel':
+         (h>30?'office':tags.shop||tags.amenity||h<=14?'storefront':'commercial');
+       const height=kind==='hotel'&&!hasHeight?27:Math.min(90,h);
+       const b={points,id,cx,cz,h:height,kind,
+         color:kind==='landmark'?'#cf9579':kind==='hotel'?'#d7b596':palette[id%palette.length],
+         roof:kind==='landmark'?'#bd8c7d':kind==='hotel'?'#cbb9a5':roofs[id%roofs.length],
+         name:tags.name||'Downtown building',estimated:!hasHeight};
        buildings.push(b);if(id===59516616)fox=b;
      }
    }
@@ -192,7 +268,7 @@ async function loadTiles(){
     const response=await fetch('./tiles/manifest.json',{cache:'no-store'});
     if(!response.ok)return;
     const manifest=await response.json();
-    if(manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
+    if(manifest.version!==2||manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
     const settled=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,index)=>new Promise((resolve,reject)=>{
       const col=index%TILE_COLS,row=Math.floor(index/TILE_COLS),img=new Image();
       img.onload=()=>resolve([col+','+row,img]);img.onerror=()=>reject(Error('Missing tile '+col+'-'+row));
