@@ -13,7 +13,7 @@ const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
 let width=0,height=0,pixelRatio=1,roads=[],buildings=[],orderedBuildings=[],fox=null,needsDraw=true;
 let renderQueued=false,lastFrameAt=0,interactionUntil=0,settleTimer=0,fastFrame=false;
 let visibleBuildings=0,visibleRoads=0,renderCount=0,fastRenderCount=0,paintMs=0;
-let inspectingStreets=false,selectedRoad=null,cityBuildingCount=0;
+let inspectingStreets=false,selectedRoad=null,cityBuildingCount=0,smoothSearchToken=0;
 // A validated WebP tile atlas accelerates zoomed-out browsing of the *whole*
 // mapped Downtown -> Brundage corridor. The exact OSM vectors remain available
 // immediately as fallback and at close zoom for crisp geometry and Street Check.
@@ -49,6 +49,7 @@ function isVisible(bounds,originX,originY,margin=70){
   originY+bounds.bottom*zoom>=-margin&&originY+bounds.top*zoom<=height+margin;
 }
 function navigate(){
+ smoothSearchToken++;
  interactionUntil=performance.now()+165;
  clearTimeout(settleTimer);
  settleTimer=setTimeout(()=>{if(performance.now()>=interactionUntil)update();},185);
@@ -545,7 +546,7 @@ function scheduleDraw(){
  });
 }
 function update(){needsDraw=true;scheduleDraw();}
-function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;info.hidden=true;update();}
+function reset(){smoothSearchToken++;view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;info.hidden=true;update();}
 function focusMapPosition(lat,lon,zoom,caption){
  const p=toWorld({lat,lon});
  view.x=p.x;view.z=p.z;view.zoom=zoom;
@@ -621,6 +622,37 @@ function focusBuilding(id){
 }
 // Useful for source-grounded building selection in other map panels and tests.
 window.smallBakoInspectBuilding=id=>focusBuilding(Number(id));
+// Animate to verified local search results. User pan/zoom cancels the journey;
+// reduced-motion preferences render immediately. No remote geocoder required.
+window.smallBakoSearchNavigate=({lat,lon,zoom=2.05,buildingId=null,caption='',suppressInfo=false}={})=>{
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||
+    lat<35.3525||lat>35.3792||lon< -119.0265||lon> -119.0115)return false;
+ const target=toWorld({lat,lon}),token=++smoothSearchToken;
+ const start={x:view.x,z:view.z,zoom:view.zoom,ox:camera.offsetX,oy:camera.offsetY};
+ const end={x:target.x,z:target.z,zoom:Math.max(.5,Math.min(3.3,zoom)),ox:0,oy:width<650?18:35};
+ const b=buildingId===null?null:buildings.find(b=>b.id===Number(buildingId));
+ const finish=()=>{
+  if(token!==smoothSearchToken)return;
+  if(b)showBuildingInfo(b);
+  else if(suppressInfo)info.hidden=true;
+  else if(caption){info.textContent=String(caption).slice(0,160);info.hidden=false;}
+ };
+ const apply=t=>{
+  view.x=start.x+(end.x-start.x)*t;
+  view.z=start.z+(end.z-start.z)*t;
+  view.zoom=start.zoom+(end.zoom-start.zoom)*t;
+  camera.offsetX=start.ox+(end.ox-start.ox)*t;
+  camera.offsetY=start.oy+(end.oy-start.oy)*t;update();
+ };
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){apply(1);finish();return true;}
+ const began=performance.now(),duration=535;
+ function frame(now){
+  if(token!==smoothSearchToken)return;
+  const t=Math.min(1,(now-began)/duration);apply(1-Math.pow(1-t,3));
+  if(t<1)requestAnimationFrame(frame);else finish();
+ }
+ requestAnimationFrame(frame);return true;
+};
 function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}focusBuilding(fox.id);}
 function showRoadInfo(r){
  selectedRoad=r;info.replaceChildren();
