@@ -32,7 +32,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let busOn=true,trainOn=true,sceneOn=!reduced.matches;
 let w=innerWidth,h=innerHeight,dpr=1;
 let railways=[],sceneBuses=[],sceneTrains=[],feed=null,received=0,updating=false,painted={buses:0,trains:0,sceneBuses:0,sceneTrains:0};
-let stops=[],stopPins=[],routeCatalog=new Map(),stopsOn=true,selectedStop=null;
+let stops=[],stopPins=[],liveVehiclePins=[],routeCatalog=new Map(),stopsOn=true,selectedStop=null;
 const rand=(seed)=>((Math.sin(seed*921.348+17.41)*43758.5453)%1+1)%1;
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
@@ -186,6 +186,7 @@ function paintReal(view){
    const angle=Number.isFinite(b.bearing)?
     headingAngle(view,p.x,p.z,b.bearing):0;
    drawBus(screen.x,screen.y,angle,clamp(view.zoom*6+4,8,17),'live',b.route);
+   liveVehiclePins.push({x:screen.x,y:screen.y,kind:'bus',vehicle:b});
    painted.buses++;
   }
  }
@@ -198,6 +199,7 @@ function paintReal(view){
    const br=headings[tr.heading?.toUpperCase()];
    const angle=Number.isFinite(br)?headingAngle(view,p.x,p.z,br):0;
    drawTrain(screen.x,screen.y,angle,clamp(view.zoom*6+4,8,17),'live',tr.number);
+   liveVehiclePins.push({x:screen.x,y:screen.y,kind:'train',vehicle:tr});
    painted.trains++;
   }
  }
@@ -231,6 +233,49 @@ function paintScenes(view,dt){
   }
  }
 }
+
+
+function presentVehicle(item,focus=true){
+ if(!item?.vehicle)return;
+ const p=item.vehicle;
+ if(focus)window.smallBakoFocusPoint?.(p.lat,p.lon,2.65);
+ const title=item.kind==='bus'?
+  '🚌 '+(p.agency||'Transit vehicle')+' · '+routeLabel(p.route,p.agency):
+  '🚆 Amtrak '+(p.number||'train')+' · '+(p.route||'route not reported');
+ const observed=Number.isFinite(Date.parse(p.observed_at))?
+  new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',
+   hour:'numeric',minute:'2-digit'}).format(new Date(p.observed_at))+' Bakersfield time':'unknown';
+ const information=document.getElementById('info');
+ for(const target of [stopDetail,information].filter(Boolean)){
+  target.replaceChildren();
+  const heading=document.createElement('strong');heading.textContent=title;
+  const desc=document.createElement('div');desc.style.margin='6px 0';
+  const speed=item.kind==='bus'&&Number.isFinite(p.speed_mps)?
+   ' · '+Math.round(p.speed_mps*2.23694)+' mph reported':
+   item.kind==='train'&&Number.isFinite(p.speed_mph)?' · '+Math.round(p.speed_mph)+' mph reported':'';
+  const trip=item.kind==='bus'&&p.trip_id?' · trip '+p.trip_id:'';
+  desc.textContent='Last GPS observation '+observed+' ('+formatAge(age(p.observed_at))+')'+
+   speed+trip;
+  const note=document.createElement('div');note.style.fontSize='10px';
+  note.textContent=item.kind==='bus'?'GTFS-Realtime position, route ID from vehicle feed; no ETA or arrival guarantee.':
+   'Unofficial Amtraker community observation; may be delayed or incomplete.';
+  const link=document.createElement('a');
+  link.href=item.kind==='bus'?'https://getbus.org/':'https://amtraker.com/';
+  link.target='_blank';link.rel='noopener noreferrer';
+  link.textContent=item.kind==='bus'?'Agency service information':'Amtraker observations';
+  target.append(heading,desc,note,link);target.hidden=false;
+ }
+}
+function hitVehicle(x,y){
+ let best=null,dist=19;
+ for(const pin of liveVehiclePins){
+  const d=Math.hypot(x-pin.x,y-pin.y);
+  if(d<dist){best={kind:pin.kind,vehicle:pin.vehicle};dist=d;}
+ }
+ return best;
+}
+window.smallBakoTransitVehicleHitTest=hitVehicle;
+window.smallBakoTransitShowVehicle=presentVehicle;
 
 function routeLabel(id,agency){
  if(!id)return 'Unspecified route';
@@ -371,7 +416,7 @@ window.smallBakoStopsState=()=>({
  loaded:stops.length>0,visible:stopPins.length,stops:stops.length,
  routes:routeCatalog.size,enabled:stopsOn,
  terminal:stops.find(p=>p.kind==='terminal')?.name||null,
- selectedId:selectedStop?.id||null
+ selectedId:selectedStop?.id||null,vehiclesVisible:liveVehiclePins.length
 });
 
 function status(){
@@ -406,7 +451,7 @@ function status(){
       '🚆 Amtrak '+item.p.number+' · '+item.p.route;
     b.title=(item.kind==='bus'?'GET/Kern route ID from GTFS-Realtime · ':'Unofficial train observation · ')+
      'Last reported '+formatAge(age(item.p.observed_at))+' · zoom to reported GPS';
-    b.addEventListener('click',()=>window.smallBakoFocusPoint?.(item.p.lat,item.p.lon,2.5));
+    b.addEventListener('click',()=>presentVehicle({kind:item.kind,vehicle:item.p},true));
     transportList.append(b);
    }
    if(!near.length){
@@ -458,7 +503,7 @@ function tick(now){
  if(document.hidden){last=now;return;}
  const view=state();const dt=last?clamp((now-last)/1000,0,.05):0;last=now;
  if(!view?.ready)return;
- ctx.clearRect(0,0,w,h);painted={buses:0,trains:0,sceneBuses:0,sceneTrains:0};
+ ctx.clearRect(0,0,w,h);liveVehiclePins=[];painted={buses:0,trains:0,sceneBuses:0,sceneTrains:0};
  drawRail(view);
  if(view.zoom>=.30){paintScenes(view,dt);drawStops(view);paintReal(view);}
 }
