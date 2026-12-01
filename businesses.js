@@ -19,13 +19,17 @@ const count=document.getElementById('businessCount');
 const close=document.getElementById('businessClose');
 const favoriteOnly=document.getElementById('businessFavorites');
 const exportButton=document.getElementById('businessExport');
+const storefrontToggle=document.getElementById('storefrontToggle');
+const storefrontStatus=document.getElementById('storefrontStatus');
+const storefrontTour=document.getElementById('storefrontTour');
 const categories={
  food:['🍽️','#ba6b4f'],shops:['🛍️','#826ca5'],services:['🔧','#547ea1'],
  lodging:['🏨','#986d44'],culture:['🎭','#99648c'],civic:['🏛️','#688c70']
 };
 const area={lat:35.3741,lon:-119.0192};
 const lonScale=111320*Math.cos(area.lat*Math.PI/180),latScale=111132;
-let enabled=false,loading=false,places=[],selected=null,screenPins=[],w=0,h=0,dpr=1,queued=false;
+let enabled=false,loading=false,places=[],selected=null,screenPins=[],storefrontCards=[],w=0,h=0,dpr=1,queued=false;
+let tourIndex=0;
 let lastListKey='',metadata=null;
 const saved=new Set();
 try{for(const id of JSON.parse(localStorage.getItem('small-bako-saved-places')||'[]'))if(typeof id==='string')saved.add(id);}catch{}
@@ -65,9 +69,12 @@ function drawPin(x,y,radius,color,label,active=false){
  ctx.restore();
 }
 function draw(){
- ctx.clearRect(0,0,w,h);screenPins=[];
+ ctx.clearRect(0,0,w,h);screenPins=[];storefrontCards=[];
  const view=state();
- if(!enabled||!view?.ready||view.zoom<.3)return;
+ if(!enabled||!view?.ready||view.zoom<.3){
+  if(storefrontStatus)storefrontStatus.textContent='Zoom in to explore miniature storefronts';
+  return;
+ }
  // Project only the filtered records; cap visual density with screen-space clusters.
  const raw=[];
  for(const p of filtered()){
@@ -95,9 +102,26 @@ function draw(){
    {__cluster:true,lat:group.reduce((a,b)=>a+b.p.lat,0)/group.length,
     lon:group.reduce((a,b)=>a+b.p.lon,0)/group.length,count:group.length}:head.p});
  }
- // Real names appear as floating map labels only when zoomed in.
- // A label identifies an OSM/Overture point, not a surveyed physical storefront.
- if(view.zoom>=2.35){
+ // Storefronts use the *actual mapped coordinate* as a tether anchor.
+ // An OSM building is only called a match for the same OSM way or mapped name.
+ const art=window.SmallBakoStorefrontArt;
+ if(storefrontToggle?.checked&&art){
+  storefrontCards=art.layout(screenPins,view,{width:w,height:h},{
+   saved:p=>saved.has(placeId(p)),
+   selected:p=>!!selected&&placeId(p)===placeId(selected)
+  });
+  art.paintAll(ctx,storefrontCards,p=>!!selected&&placeId(p)===placeId(selected));
+ }
+ if(storefrontStatus){
+  const matched=storefrontCards.filter(s=>!!s.building).length;
+  storefrontStatus.textContent=view.zoom<1.45
+   ?'Zoom closer (or use Showcase) to see illustrated storefronts'
+   :storefrontToggle?.checked
+    ?storefrontCards.length+' illustrated signs visible · '+matched+' matched to named OSM buildings'
+    :'Storefront artwork hidden · regular location pins remain';
+ }
+ // Fall back to floating place-name labels when the miniature artwork is off.
+ if(view.zoom>=2.35&&!storefrontToggle?.checked){
   const occupied=[];let printed=0;
   const singles=screenPins.filter(hit=>!hit.place.__cluster)
    .sort((a,b)=>Number(b.place===selected)-Number(a.place===selected));
@@ -153,7 +177,8 @@ function show(p,center=false){
  setLabel();
  saveBtn.addEventListener('click',()=>{toggleSaved(p);setLabel();});
  const notice=document.createElement('small');
- notice.textContent=(p.source==='overture'?'Overture Maps':'OpenStreetMap')+' location · Listing not verified open or operating';
+ notice.textContent=(p.source==='overture'?'Overture Maps':'OpenStreetMap')+
+  ' mapped location · Miniature signs are original illustrations, not actual logos or surveyed shopfronts. Business operation not verified.';
  notice.style.display='block';notice.style.marginTop='8px';
  detail.append(title,desc,actions,saveBtn,notice);detail.hidden=false;
  if(center)window.smallBakoFocusPoint?.(p.lat,p.lon,Math.max(1.9,state()?.zoom||1.9));
@@ -167,6 +192,8 @@ function toggleSaved(p){
 }
 function hitTest(x,y){
  if(!enabled)return null;
+ const artHit=window.SmallBakoStorefrontArt?.hitTest(storefrontCards,x,y);
+ if(artHit)return artHit;
  let best=null,distance=Infinity;
  for(const hit of screenPins){
   const d=Math.hypot(hit.x-x,hit.y-y);
@@ -206,6 +233,22 @@ function renderList(){
   const msg=document.createElement('small');msg.textContent='Showing 85 nearest matches. Search to narrow the list.';list.append(msg);
  }
  schedule();
+}
+function showcase(){
+ // One-click example always begins from an OSM-mapped building where possible.
+ const favorites=places.filter(p=>p.source==='osm'&&p.osm_type==='way'
+  &&['food','shops','lodging','culture'].includes(p.category));
+ if(!favorites.length){count.textContent='No mapped showcase locations available';return;}
+ const featured=favorites.find(p=>p.name==='Padre Hotel');
+ const ordered=featured?[featured,...favorites.filter(p=>p!==featured)]:favorites;
+ if(!tourIndex){
+  search.value='';filter.value='all';if(favoriteOnly)favoriteOnly.checked=false;
+ }
+ if(storefrontToggle)storefrontToggle.checked=true;
+ const chosen=ordered[tourIndex%ordered.length];tourIndex++;
+ show(chosen,true);
+ window.smallBakoFocusPoint?.(chosen.lat,chosen.lon,2.65);
+ renderList();
 }
 function exportCsv(){
  const matches=filtered();
@@ -257,6 +300,13 @@ search.addEventListener('input',renderList);
 filter.addEventListener('change',renderList);
 favoriteOnly?.addEventListener('change',renderList);
 exportButton?.addEventListener('click',exportCsv);
+storefrontToggle?.addEventListener('change',schedule);
+storefrontTour?.addEventListener('click',showcase);
+window.smallBakoStorefrontState=()=>({
+ enabled,artEnabled:!!storefrontToggle?.checked,
+ visible:storefrontCards.length,matchedBuildings:storefrontCards.filter(s=>!!s.building).length,
+ cards:storefrontCards.map(s=>({name:s.place.name,buildingId:s.building?.id||null,box:{...s.box}}))
+});
 window.smallBakoBusinessHitTest=hitTest;
 window.smallBakoBusinessShow=show;
 window.addEventListener('small-bako-view-changed',schedule);
