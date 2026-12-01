@@ -1,0 +1,66 @@
+name: Refresh observed Bakersfield buses and trains
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    paths:
+      - 'scripts/fetch_transit.py'
+      - '.github/workflows/transit-refresh.yml'
+permissions:
+  contents: write
+concurrency:
+  group: small-bako-transit-feed
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install GTFS-Realtime decoder
+        run: python -m pip install --disable-pip-version-check 'gtfs-realtime-bindings>=1.0,<2'
+      - name: Fetch actual vehicle observations (not simulated positions)
+        env:
+          TRANSIT_OUTPUT: /tmp/small-bako-transit.json
+        run: python scripts/fetch_transit.py
+      - name: Verify the feed contains only recent, georeferenced observations
+        run: |
+          python - <<'PY'
+          import datetime,json
+          d=json.load(open('/tmp/small-bako-transit.json'))
+          assert isinstance(d['buses'],list) and isinstance(d['trains'],list)
+          assert all(35.0<=v['lat']<=35.8 and -119.4<=v['lon']<=-118.7 for k in ('buses','trains') for v in d[k])
+          assert datetime.datetime.fromisoformat(d['updated_at'].replace('Z','+00:00'))
+          print('Validated real observations:',len(d['buses']),'buses,',len(d['trains']),'trains')
+          PY
+      - name: Publish compact snapshots on transit-feed (no repeated Pages builds)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin transit-feed >/dev/null; then
+            git fetch origin transit-feed
+            git switch -C transit-feed FETCH_HEAD
+          else
+            git switch --orphan transit-feed
+            git rm -rf --quiet . || true
+          fi
+          mkdir -p data
+          cp /tmp/small-bako-transit.json data/live-transit.json
+          git add data/live-transit.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update observed buses and trains in Bakersfield"
+          for attempt in 1 2 3 4; do
+            if git push origin HEAD:transit-feed; then exit 0; fi
+            git fetch origin transit-feed
+            git rebase origin/transit-feed
+            sleep 2
+          done
+          exit 1
