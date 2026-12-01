@@ -46,6 +46,14 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
 
+## Illustrated real-name storefronts (new)
+  
+The **🏬 Mini storefront signs** option inside the Businesses panel paints original tiny awnings, doors, windows, and name placards above georeferenced OSM/Overture point markers at closer zoom. Press **✨ Showcase** to jump to a mapped example (the OSM-mapped Padre Hotel building). Click an illustrated sign to open its real mapped business details, or turn the artwork off to return to ordinary pins and names. Art is drawn at runtime, not baked into the basemap.
+
+**Accuracy boundary:** These miniature façades, awnings, painted name placards, colors and icons are fictional stylized artwork; they are **not real signs, storefront photographs, licensed logos, verified tenants or surveyed entrances**. The names and point coordinates come from mapped source data. Cards only follow a building centroid when that building's OSM way ID or normalized mapped building name matches the place; otherwise the card remains visibly tethered to the **mapped point**, not an assumed neighboring building. We never guess a storefront's building from proximity alone.
+
+The storefront drawing and strict matching live in `storefront-art.js`, with browser and unit regression tests in `scripts/test_live_layers.cjs` and `scripts/test_storefront_art.cjs`. Collision avoidance, a cap on illustrated signs per viewport and close-zoom thresholds keep the map legible.
+
 ## Real mapped businesses (expanded directory)
 
 Use **🏪 Businesses** in the illustrated map to browse named point locations. This is a map directory, not a verification of current trading status, exact storefront entrances, or actual building signage.
