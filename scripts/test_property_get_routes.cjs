@@ -29,6 +29,27 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
    assert((await page.locator('#info').innerText()).includes('Owner names are NOT available'));
    const card=await page.locator('#info').innerText();
    assert(card.includes('Kern County property search'));
+   if(w>800){
+    // Simulate a real pointer tap inside the Fox Theater's official polygon.
+    // Only GIS parcel geometry, not the building's business name, can match.
+    const parcel=parcels.parcels.find(p=>p.apn==='00323202');
+    assert(parcel,'Expected Fox Theater parcel in county GIS geometry');
+    const core=parcel.geometry.slice(0,-1);
+    const lat=core.reduce((n,p)=>n+p[0],0)/core.length;
+    const lon=core.reduce((n,p)=>n+p[1],0)/core.length;
+    await page.evaluate(p=>window.smallBakoSearchNavigate({lat:p.lat,lon:p.lon,zoom:2.3,suppressInfo:true}),{lat,lon});
+    await page.waitForFunction(()=>window.smallBakoTrafficState().zoom>2.2,{timeout:8000});
+    const point=await page.evaluate(p=>{
+     const origin={lat:35.3741,lon:-119.0192};
+     return window.smallBakoTrafficState().project(
+      (p.lon-origin.lon)*111320*Math.cos(origin.lat*Math.PI/180),
+      -(p.lat-origin.lat)*111132,0);
+    },{lat,lon});
+    assert(point.x>390&&point.x<w-300,'Pointer test parcel center must not be hidden by side panels');
+    await page.mouse.click(point.x,point.y);
+    await page.waitForFunction(()=>window.smallBakoPropertyState().selectedApn==='00323202',{timeout:6000});
+    assert((await page.locator('#info').innerText()).includes('00323202'));
+   }
    // Switch off: mapped highlights must disappear without affecting map.
    await page.locator('#propertyExplorerToggle').click();
    assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).enabled,false);
