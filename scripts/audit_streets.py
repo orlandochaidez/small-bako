@@ -62,11 +62,12 @@ def road_samples(geometry):
 def fetch_city_lines():
     results={}
     headers={"User-Agent":"SmallBakoStreetQA/1.0 (https://github.com/orlandochaidez/small-bako)"}
-    # The layer caps responses at 1,000 features. Four latitude slices plus
-    # page offsets prevent silent truncation. Objects are deduped by OBJECTID.
-    for section in range(4):
-        low=SOUTH+(NORTH-SOUTH)*section/4-.00008
-        high=SOUTH+(NORTH-SOUTH)*(section+1)/4+.00008
+    # Small spatial slices avoid this server's inconsistent pagination.
+    # Objects are deduplicated by OBJECTID across the overlapping slices.
+    sections=12
+    for section in range(sections):
+        low=SOUTH+(NORTH-SOUTH)*section/sections-.00008
+        high=SOUTH+(NORTH-SOUTH)*(section+1)/sections+.00008
         count=0
         for offset in range(0,5000,500):
             params={
@@ -102,7 +103,7 @@ def fetch_city_lines():
                 if clean:results[obj]={"name":name,"key":canon(name),"paths":clean}
             count+=len(features)
             if len(features)<500:break
-        print(f"City GIS slice {section+1}: {count} features (duplicates across slices expected)",flush=True)
+        print(f"City GIS slice {section+1}/{sections}: {count} features (duplicates across slices expected)",flush=True)
         time.sleep(.35)
     if len(results)<100:raise RuntimeError(f"Too few City GIS roads: {len(results)}")
     return results
