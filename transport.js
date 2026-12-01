@@ -107,7 +107,7 @@ function buildRail(segments){
 }
 async function loadRails(){
  try{
-  const r=await fetch('./data/railways.json',{cache:'no-store'});
+  const r=await fetch('./data/railways.json',{cache:'default'});
   if(!r.ok)throw Error('Railway data not published yet');
   const d=await r.json();
   if(!Array.isArray(d.segments))throw Error('Invalid rail linework');
@@ -371,7 +371,7 @@ function hitStop(x,y){
 }
 async function loadStops(){
  try{
-  const response=await fetch('./data/transit-stops.json',{cache:'no-store'});
+  const response=await fetch('./data/transit-stops.json',{cache:'default'});
   if(!response.ok)throw Error('Agency stop file HTTP '+response.status);
   const data=await response.json();
   if(!Array.isArray(data.stops)||!Array.isArray(data.routes))throw Error('Unrecognized GTFS stop snapshot');
