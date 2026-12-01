@@ -7,6 +7,9 @@ on:
       - 'live.js'
       - 'illustrated.js'
       - 'time-lighting.js'
+      - 'traffic.js'
+      - 'labels.js'
+      - 'weather-effects.js'
       - 'scripts/fetch_transit_stops.py'
       - 'data/transit-stops.json'
       - 'transport.js'
@@ -38,6 +41,10 @@ jobs:
         run: |
           node --check transport.js
           node --check time-lighting.js
+          node --check traffic.js
+          node --check labels.js
+          node --check businesses.js
+          node --check weather-effects.js
           node --check illustrated.js
           node --check live.js
           python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py scripts/fetch_transit_stops.py
