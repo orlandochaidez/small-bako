@@ -17,6 +17,11 @@ const liveTrainCount=document.getElementById('liveTrainCount');
 const transitStatus=document.getElementById('transitStatus');
 const transportList=document.getElementById('transportList');
 const railNote=document.getElementById('railNote');
+const stopToggle=document.getElementById('stopsToggle');
+const stopTour=document.getElementById('stopTour');
+const stopsCount=document.getElementById('stopsCount');
+const stopDetail=document.getElementById('stopDetail');
+const outsideStation=document.getElementById('amtrakNearby');
 if(!ctx||!busBtn||!railBtn)return;
 const feedUrl='https://raw.githubusercontent.com/orlandochaidez/small-bako/transit-feed/data/live-transit.json';
 const origin={lat:35.3741,lon:-119.0192};
@@ -27,6 +32,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let busOn=true,trainOn=true,sceneOn=!reduced.matches;
 let w=innerWidth,h=innerHeight,dpr=1;
 let railways=[],sceneBuses=[],sceneTrains=[],feed=null,received=0,updating=false,painted={buses:0,trains:0,sceneBuses:0,sceneTrains:0};
+let stops=[],stopPins=[],routeCatalog=new Map(),stopsOn=true,selectedStop=null;
 const rand=(seed)=>((Math.sin(seed*921.348+17.41)*43758.5453)%1+1)%1;
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
@@ -225,6 +231,149 @@ function paintScenes(view,dt){
   }
  }
 }
+
+function routeLabel(id,agency){
+ if(!id)return 'Unspecified route';
+ if(agency&&!String(agency).includes('Golden Empire'))return 'Route '+id;
+ const entry=routeCatalog.get(String(id));
+ return entry?(('Route '+(entry.short_name||entry.id))+(entry.long_name?' · '+entry.long_name:'')):'Route '+id;
+}
+function stopRouteSummary(stop){
+ return (stop.routes||[]).map(r=>(r.short_name||r.id)+(r.long_name?' '+r.long_name:'')).join(' · ');
+}
+function stopBadge(parent,route){
+ const label=document.createElement('span');label.className='stopRouteBadge';
+ label.textContent=route.short_name||route.id;
+ label.title=route.long_name||'GET published route';
+ parent.append(label);
+}
+function presentStop(stop,focus=false){
+ if(!stop)return;
+ if(stop.__cluster){
+  window.smallBakoFocusPoint?.(stop.lat,stop.lon,Math.min(3.8,Math.max(2.5,(state()?.zoom||1)*1.8)));
+  return;
+ }
+ if(focus)window.smallBakoFocusPoint?.(stop.lat,stop.lon,2.8);
+ selectedStop=stop;
+ const label=stop.kind==='terminal'?'GET transit center platform':'GET published bus stop';
+ const info=document.getElementById('info');
+ const content=[stopDetail,info].filter(Boolean);
+ for(const el of content){
+  el.replaceChildren();
+  const header=document.createElement('strong');header.textContent='🚏 '+stop.name;
+  const desc=document.createElement('div');
+  desc.textContent=label+' · Stop ID '+stop.id+(stop.platform_code?' · Bay '+stop.platform_code:'');
+  desc.style.margin='5px 0';
+  const routeTitle=document.createElement('div');routeTitle.style.fontWeight='700';
+  routeTitle.textContent=(stop.routes||[]).length?'Published route connections:':'Route assignment not available';
+  const badges=document.createElement('div');
+  for(const route of stop.routes||[])stopBadge(badges,route);
+  const details=document.createElement('div');
+  details.style.margin='4px 0';details.style.fontSize='10px';
+  details.textContent='From GET static GTFS data · routes are scheduled associations, not live arrivals.';
+  const links=document.createElement('div');
+  links.style.marginTop='6px';
+  const schedule=document.createElement('a');schedule.href='https://www.getbus.org/';
+  schedule.target='_blank';schedule.rel='noopener noreferrer';
+  schedule.textContent='GET schedules / trip planning';
+  const directions=document.createElement('a');
+  directions.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(stop.lat+','+stop.lon);
+  directions.target='_blank';directions.rel='noopener noreferrer';
+  directions.textContent=' · Directions';
+  links.append(schedule,directions);
+  el.append(header,desc,routeTitle,badges,details,links);
+  el.hidden=false;
+ }
+}
+function drawStops(view){
+ stopPins=[];
+ if(!stopsOn||!busOn||view.zoom<.68||!stops.length)return;
+ const cells=new Map(),size=view.zoom<2.4?32:22;
+ for(const stop of stops){
+  const pos=visible(view,point(stop.lat,stop.lon),30);
+  if(!pos)continue;
+  const key=Math.floor(pos.x/size)+','+Math.floor(pos.y/size);
+  if(!cells.has(key))cells.set(key,[]);
+  cells.get(key).push({stop,x:pos.x,y:pos.y});
+ }
+ for(const group of cells.values()){
+  const x=group.reduce((n,s)=>n+s.x,0)/group.length;
+  const y=group.reduce((n,s)=>n+s.y,0)/group.length;
+  const main=group.find(s=>s.stop.id===selectedStop?.id)||group.find(s=>s.stop.kind==='terminal')||group[0];
+  const cluster=group.length>1&&view.zoom<3.65;
+  const r=cluster?12:main.stop.kind==='terminal'?11:7.5;
+  ctx.save();ctx.shadowColor='#173e5169';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle=main.stop.id===selectedStop?.id?'#ffe9ad':'#f9f8ed';ctx.fill();
+  ctx.strokeStyle='#327f85';ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#226875';
+  ctx.font=cluster?'700 10px system-ui':'700 '+(main.stop.kind==='terminal'?12:10)+'px system-ui';
+  ctx.fillText(cluster?String(group.length):main.stop.kind==='terminal'?'T':'B',x,y);
+  ctx.restore();
+  stopPins.push({x,y,r,stop:cluster?
+   {__cluster:true,lat:group.reduce((n,z)=>n+z.stop.lat,0)/group.length,
+    lon:group.reduce((n,z)=>n+z.stop.lon,0)/group.length,count:group.length}:main.stop});
+ }
+}
+function hitStop(x,y){
+ if(!stopsOn||!busOn)return null;
+ let nearest=null,dist=18;
+ for(const item of stopPins){
+  const d=Math.hypot(item.x-x,item.y-y);
+  if(d<Math.max(17,item.r+6)&&d<dist){nearest=item.stop;dist=d;}
+ }
+ return nearest;
+}
+async function loadStops(){
+ try{
+  const response=await fetch('./data/transit-stops.json',{cache:'no-store'});
+  if(!response.ok)throw Error('Agency stop file HTTP '+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data.stops)||!Array.isArray(data.routes))throw Error('Unrecognized GTFS stop snapshot');
+  stops=data.stops.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'
+   &&Number.isFinite(p.lat)&&Number.isFinite(p.lon)
+   &&p.lat>=35.3525&&p.lat<=35.3792&&p.lon>=-119.0265&&p.lon<=-119.0115);
+  routeCatalog=new Map(data.routes.filter(p=>p&&p.id).map(p=>[String(p.id),p]));
+  if(stopsCount)stopsCount.textContent=stops.length+' real GET stops/platforms · '+
+   routeCatalog.size+' published routes · zoom/click pins for details';
+  if(outsideStation&&data.nearby_stations?.length){
+   const near=data.nearby_stations[0];
+   // Actual station sits just outside current map geometry — no fake pin.
+   outsideStation.replaceChildren();
+   const title=document.createTextNode('🚉 Nearby: ');
+   const link=document.createElement('a');
+   link.href=near.url;link.target='_blank';link.rel='noopener noreferrer';
+   link.textContent=near.name+' ('+near.code+')';
+   const note=document.createTextNode(' · '+near.address+' · outside illustrated map boundary');
+   outsideStation.append(title,link,note);
+  }
+  status();
+ }catch(err){
+  if(stopsCount)stopsCount.textContent='Official GET stop map unavailable · no invented stop pins';
+  console.warn('Small Bako GET static stops:',err.message);
+ }
+}
+function setStops(next){
+ stopsOn=!!next;
+ if(stopToggle){stopToggle.setAttribute('aria-pressed',String(stopsOn));
+  stopToggle.textContent=stopsOn?'🚏 Hide stops':'🚏 Show stops';}
+ if(!stopsOn){stopPins=[];selectedStop=null;if(stopDetail)stopDetail.hidden=true;}
+}
+stopToggle?.addEventListener('click',()=>setStops(!stopsOn));
+stopTour?.addEventListener('click',()=>{
+ if(!stopsOn)setStops(true);
+ const terminal=stops.find(p=>p.name==='Downtown Transit Center')||stops.find(p=>p.kind==='terminal');
+ if(terminal)presentStop(terminal,true);
+});
+window.smallBakoTransitStopHitTest=hitStop;
+window.smallBakoTransitShowStop=presentStop;
+window.smallBakoStopsState=()=>({
+ loaded:stops.length>0,visible:stopPins.length,stops:stops.length,
+ routes:routeCatalog.size,enabled:stopsOn,
+ terminal:stops.find(p=>p.kind==='terminal')?.name||null,
+ selectedId:selectedStop?.id||null
+});
+
 function status(){
  if(!transitStatus)return;
  const reports=feed?.feeds||[];
@@ -253,9 +402,10 @@ function status(){
    const near=[...inMap(currentBuses).map(p=>({p,kind:'bus'})),...inMap(currentTrains).map(p=>({p,kind:'train'}))].slice(0,8);
    for(const item of near){
     const b=document.createElement('button');b.type='button';b.className='transitItem';
-    b.textContent=item.kind==='bus'?'🚌 '+item.p.agency+' '+(item.p.route?'Route '+item.p.route:'Observed vehicle'):
+    b.textContent=item.kind==='bus'?'🚌 '+item.p.agency+' · '+routeLabel(item.p.route,item.p.agency):
       '🚆 Amtrak '+item.p.number+' · '+item.p.route;
-    b.title='Zoom to the last reported position ('+formatAge(age(item.p.observed_at))+')';
+    b.title=(item.kind==='bus'?'GET/Kern route ID from GTFS-Realtime · ':'Unofficial train observation · ')+
+     'Last reported '+formatAge(age(item.p.observed_at))+' · zoom to reported GPS';
     b.addEventListener('click',()=>window.smallBakoFocusPoint?.(item.p.lat,item.p.lon,2.5));
     transportList.append(b);
    }
@@ -310,7 +460,7 @@ function tick(now){
  if(!view?.ready)return;
  ctx.clearRect(0,0,w,h);painted={buses:0,trains:0,sceneBuses:0,sceneTrains:0};
  drawRail(view);
- if(view.zoom>=.30){paintScenes(view,dt);paintReal(view);}
+ if(view.zoom>=.30){paintScenes(view,dt);drawStops(view);paintReal(view);}
 }
 window.smallBakoTransitState=()=>({
  ready:!!state()?.ready,railSegments:railways.length,
@@ -320,7 +470,7 @@ window.smallBakoTransitState=()=>({
  feedAgeSeconds:age(feed?.updated_at),
  painted:{...painted},feedStatus:(feed?.feeds||[]).map(r=>({agency:r.agency,status:r.status}))
 });
-resize();updateButtons();genSceneBuses();loadRails();refresh();
+resize();updateButtons();genSceneBuses();loadRails();loadStops();refresh();
 setInterval(()=>{refresh();status();},60000);
 requestAnimationFrame(tick);
 })();
