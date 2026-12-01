@@ -95,6 +95,27 @@ function draw(){
    {__cluster:true,lat:group.reduce((a,b)=>a+b.p.lat,0)/group.length,
     lon:group.reduce((a,b)=>a+b.p.lon,0)/group.length,count:group.length}:head.p});
  }
+ // Real names appear as floating map labels only when zoomed in.
+ // A label identifies an OSM/Overture point, not a surveyed physical storefront.
+ if(view.zoom>=2.35){
+  const occupied=[];let printed=0;
+  const singles=screenPins.filter(hit=>!hit.place.__cluster)
+   .sort((a,b)=>Number(b.place===selected)-Number(a.place===selected));
+  for(const pin of singles){
+   if(printed>=24)break;
+   const name=pin.place.name.slice(0,30);
+   ctx.font='600 11px system-ui';
+   const tw=Math.ceil(ctx.measureText(name).width),bw=tw+12,bh=18;
+   const left=pin.x+pin.radius+5,top=pin.y-bh/2;
+   if(left<4||top<6||left+bw>w-6||top+bh>h-6)continue;
+   if(occupied.some(b=>left<b.x+b.w+5&&left+bw+5>b.x&&top<b.y+b.h+4&&top+bh+4>b.y))continue;
+   ctx.save();ctx.fillStyle='#fffaf1e8';ctx.fillRect(left,top,bw,bh);
+   ctx.strokeStyle='#c6d8cf';ctx.strokeRect(left+.5,top+.5,bw-1,bh-1);
+   ctx.fillStyle='#31554b';ctx.textAlign='left';ctx.textBaseline='middle';
+   ctx.fillText(name,left+6,top+bh/2);ctx.restore();
+   occupied.push({x:left,y:top,w:bw,h:bh});printed++;
+  }
+ }
 }
 function addLink(container,title,url){
  if(!url)return;
@@ -146,10 +167,10 @@ function toggleSaved(p){
 }
 function hitTest(x,y){
  if(!enabled)return null;
- let best=null,distance=18;
+ let best=null,distance=Infinity;
  for(const hit of screenPins){
   const d=Math.hypot(hit.x-x,hit.y-y);
-  if(d<Math.max(distance,hit.radius+4)&&d<distance+5){
+  if(d<Math.max(18,hit.radius+4)&&d<distance){
    distance=d;best=hit.place;
   }
  }
