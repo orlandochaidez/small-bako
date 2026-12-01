@@ -56,11 +56,12 @@ function draw(){
  if(tilesAvailable && view.zoom<=BAKE_ZOOM*1.08 && !window.__smallBakoBaking){
    ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
    const scale=view.zoom/BAKE_ZOOM;
+   const originShift=iso(-view.x,-view.z);
    // Baked tile (0,0) starts half an atlas to the upper left of the map origin.
    for(let row=0;row<TILE_ROWS;row++)for(let col=0;col<TILE_COLS;col++){
      const img=tileImages.get(col+','+row);if(!img)continue;
-     const x=width/2+camera.offsetX+(col*TILE_SIZE-TILE_COLS*TILE_SIZE/2)*scale;
-     const y=height/2+camera.offsetY+(row*TILE_SIZE-TILE_ROWS*TILE_SIZE/2)*scale;
+     const x=width/2+camera.offsetX+originShift.x*view.zoom+(col*TILE_SIZE-TILE_COLS*TILE_SIZE/2)*scale;
+     const y=height/2+camera.offsetY+originShift.y*view.zoom+(row*TILE_SIZE-TILE_ROWS*TILE_SIZE/2)*scale;
      const size=TILE_SIZE*scale;
      if(x+size>=0&&y+size>=0&&x<=width&&y<=height)ctx.drawImage(img,x,y,size+.12,size+.12);
    }
