@@ -2,10 +2,11 @@
 
 A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
 
-## Main illustrated map (v1.1)
+## Main illustrated map (v1.2)
 The front page `index.html` displays an original, isometric, illustrated downtown map generated from the repository's `data/downtown.json` OSM snapshot by `illustrated.js`. No image generation API, Google Tiles API, or Google tile-derived artwork is used to produce it.
 
-- Pan by dragging, zoom with scroll/buttons, click the top of buildings for their names, and jump to the mapped Fox Theater.
+- Pan by dragging, zoom with scroll/buttons, click the top of buildings for their names, and jump to the mapped Fox Theater or Padre Hotel.
+- **v1.2:** a separate `labels.js` Canvas overlay shows real named OSM streets from `data/downtown.json`, with collision-avoidance, and badges for selected OSM-mapped landmarks. Toggle with **Hide labels / Show labels**. Labels are rendered dynamically on top of baked tiles so label density stays legible as you pan and zoom. No Google API key required. The map snapshot contains 31 distinct OSM road names; landmark labels only appear for mapped features.
 - **v1.1:** stylized crosswalks at selected OSM road junctions are part of the static artwork. A separate `traffic.js` canvas animates small cars along mapped road segments at runtime, with an on/off button and reduced-motion preference respected. All road markings and cars are decorative simulations, not survey-accurate crosswalk records or live traffic data.
 - v1.0 adds distinct building styles, storefront awnings and windows, façade trim, rooftop machinery and parapet accents, and special illustrated sign/roof palettes for OSM-mapped **Majestic Fox Theater** (way 59516616) and **Padre Hotel** (way 59480517). These are stylized interpretations, not measured architectural reconstructions.
 - v0.9 adds deterministic decorative palm trees and parked cars along selected streets. These are illustration props and **not** actual surveyed tree or parked-vehicle locations. The same graphics are baked into the tile artwork when the baking workflow runs.
