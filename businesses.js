@@ -210,8 +210,13 @@ function renderList(){
 function exportCsv(){
  const matches=filtered();
  const headers=['name','category','type','address','phone','website','lat','lon','source'];
- const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"';
- const csv=[headers.join(','),...matches.map(p=>headers.map(key=>cell(p[key])).join(','))].join('\r\n');
+ const cell=(v,key)=>{
+  let value=String(v??'');
+  // Untrusted place names/contact strings must not become spreadsheet formulas.
+  if(key!=='lat'&&key!=='lon'&&/^\s*[=+\-@]/.test(value))value="'"+value;
+  return '"'+value.replaceAll('"','""')+'"';
+ };
+ const csv=[headers.join(','),...matches.map(p=>headers.map(key=>cell(p[key],key)).join(','))].join('\r\n');
  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
  const href=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=href;a.download='small-bako-mapped-places.csv';a.click();
