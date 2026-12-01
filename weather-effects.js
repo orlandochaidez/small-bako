@@ -120,11 +120,15 @@ function draw(){
  // is art-directed and deterministic; it is not a claimed radar geolocation.
  const east=-Math.sin(rad)*c.wind*.44704*.20;
  const south=Math.cos(rad)*c.wind*.44704*.20;
- const total=Math.min(18,Math.ceil(c.cloud/7)+2);
+ const total=Math.min(34,Math.ceil(c.cloud/4)+5);
  const visible=[];
+ // Cover the whole connected Downtown → Brundage corridor, about 4.8 km.
+ // Two deterministic anchor clouds make the preview visible in both districts.
  for(let i=0;i<total;i++){
-  const x=wrap((i===0?0:(random(i*2+1)-.5)*2550)+east*clock,2900);
-  const z=wrap((i===0?0:(random(i*2+2)-.5)*2550)+south*clock,2900);
+  const baseX=i<2?0:(random(i*2+1)-.5)*2700;
+  const baseZ=i===0?0:i===1?2200:700+(random(i*2+2)-.5)*4800;
+  const x=wrap(baseX+east*clock,3100);
+  const z=700+wrap(baseZ-700+south*clock,4800);
   const size=clamp(zoom*(86+random(i*13)*65),24,250);
   const shadow=map.project(x,z,0);
   const sky=map.project(x,z,55+random(i*7)*35);
