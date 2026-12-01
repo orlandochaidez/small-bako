@@ -7,7 +7,7 @@
   "zoom": 1.6,
   "format": "webp",
   "cityBuildings": 210,
-  "sourceHash": "cff4476b562f988aa79f2960d8d6773df4486fc3ffa11e54cc940c6b8a6f75f7",
+  "sourceHash": "2e5e94edc9712f8d6f96e3aba6bd49d432b4a8d32ad0e04bd82186e5c4e85a17",
   "sourceFiles": [
     "data/downtown.json",
     "illustrated.js",
