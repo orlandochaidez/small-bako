@@ -46,6 +46,17 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
 
+## Real mapped businesses (expanded directory)
+
+Use **🏪 Businesses** in the illustrated map to browse named point locations. This is a map directory, not a verification of current trading status, exact storefront entrances, or actual building signage.
+
+- Sources: OpenStreetMap (ODbL) and high-confidence Overture Maps Places (source-dependent CDLA Permissive / Apache licenses). The merged JSON records their source and identifiers. Attribution is visible in place detail panels. Overture documents potential duplicate/junk records and its confidence scores as *existence* estimates, not proof a place is open.
+- Geographic scope remains the same OSM illustration footprint: 35.3525–35.3792 N, -119.0265–-119.0115 W (Downtown through Brundage Lane). Distant Bakersfield neighborhoods are not silently dropped into the downtown map.
+- The importer in `scripts/merge_overture_places.py` requires >=0.95 Overture existence confidence, excludes explicitly closed records, checks names/coordinates, and deduplicates against nearby OSM points. This filter is conservative but not perfect.
+- Business features: search by name/address/type; filter food, shops, services, hotels, culture and civic; cluster nearby pins when zoomed out; display real mapped names at close zoom; click for source/details, directions, website or phone where mapped; save favorites locally on your own device; export the current filtered list to CSV.
+- The refresh workflow `.github/workflows/refresh-businesses.yml` runs weekly and on changes to the importer. It downloads an updated OSM extract when available, uses the official Overture client to extract the current places release, and publishes only after validation. The site reads the last committed `data/businesses.json` and does not perform third-party bulk map-data downloads in visitors' browsers.
+- No displayed hours, business ratings, occupied storefront assignments or unverified business logo artwork are inferred from this dataset. Google Maps Directions is a link to coordinates, not a Google Places data source.
+
 ## Run locally
 Run `python3 -m http.server 8000` in this directory, then visit http://localhost:8000.
 
