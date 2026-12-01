@@ -61,6 +61,32 @@ const {chromium}=require('playwright');
   if(!savedFile.suggestedFilename().endsWith('.csv'))throw Error('CSV export broken');
   await page.locator('#businessClose').click();
 
+  // Real rail geometry is served from OSM, never invented inside the browser.
+  await page.waitForFunction(()=>window.smallBakoTransitState?.().railSegments>0,{timeout:30000});
+  const transit=await page.evaluate(()=>window.smallBakoTransitState());
+  console.log('Mapped transit geometry / scene:',transit.railSegments,
+    'rail segments,',transit.sceneBusCount,'scene buses,',transit.sceneTrainCount,'scene trains');
+  if(!transit.sceneBusCount||!transit.sceneTrainCount)throw Error('Transit scenes missing mapped road/rail geometry');
+  if(!transit.busOn||!transit.trainOn)throw Error('Transit toggles did not initialize');
+  if(await page.locator('#transportLayer').evaluate(c=>c.width<100||c.height<100))
+   throw Error('Transit overlay canvas was not initialized');
+  const sourceText=await page.locator('.transitSource').innerText();
+  if(!sourceText.includes('Amtraker')||!sourceText.includes('GET')||!sourceText.includes('simulated'))
+   throw Error('Transit data attribution or simulation disclosure missing');
+  await page.locator('#busToggle').click();
+  if((await page.evaluate(()=>window.smallBakoTransitState())).busOn)throw Error('Bus toggle did not hide buses');
+  await page.locator('#busToggle').click();
+  if(!(await page.evaluate(()=>window.smallBakoTransitState())).busOn)throw Error('Bus toggle did not restore buses');
+  await page.locator('#trainToggle').click();
+  if((await page.evaluate(()=>window.smallBakoTransitState())).trainOn)throw Error('Train toggle did not hide trains');
+  await page.locator('#trainToggle').click();
+  if(!(await page.evaluate(()=>window.smallBakoTransitState())).trainOn)throw Error('Train toggle did not restore trains');
+  await page.locator('#transitSceneToggle').click();
+  if((await page.evaluate(()=>window.smallBakoTransitState())).sceneOn)throw Error('Simulated motion switch did not turn off');
+  await page.locator('#transitSceneToggle').click();
+  if(!(await page.evaluate(()=>window.smallBakoTransitState())).sceneOn)throw Error('Simulated motion switch did not restore animation');
+  console.log('PASS: Mapped rail lines, local scene motion and real-feed controls coexist.');
+
   const navLayer=await page.locator('nav').evaluate(el=>Number.parseInt(getComputedStyle(el).zIndex,10));
   if(navLayer<5)throw Error('Bottom navigation is hidden behind an overlay');
   await page.locator('#aircraftToggle').click();
