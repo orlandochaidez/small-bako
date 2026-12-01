@@ -1,0 +1,54 @@
+name: Refresh GET stops and route information
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 12 * * 1'
+  push:
+    paths:
+      - 'scripts/fetch_transit_stops.py'
+      - '.github/workflows/refresh-transit-stops.yml'
+permissions:
+  contents: write
+concurrency:
+  group: small-bako-gtfs-schedule
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify GET importer Python
+        run: python -m py_compile scripts/fetch_transit_stops.py
+      - name: Download published agency GTFS stops, routes and stop times
+        run: python scripts/fetch_transit_stops.py
+      - name: Validate location and route provenance
+        run: |
+          python - <<'PY'
+          import json
+          d=json.load(open('data/transit-stops.json',encoding='utf8'))
+          assert len(d['stops'])>=10
+          assert len(d['routes'])>=5
+          assert all(35.3525<=p['lat']<=35.3792 and -119.0265<=p['lon']<=-119.0115 for p in d['stops'])
+          assert all(all(r['id'] in {x['id'] for x in d['routes']} for r in p['routes']) for p in d['stops'])
+          assert any(p['routes'] for p in d['stops'])
+          print('Validated',len(d['stops']),'GET stops and',len(d['routes']),'GTFS routes')
+          PY
+      - name: Publish agency stop and route data on main branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/transit-stops.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish official GET stop locations and scheduled route associations"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
