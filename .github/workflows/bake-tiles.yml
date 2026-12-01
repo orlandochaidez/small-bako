@@ -9,6 +9,10 @@ on:
       - '.github/workflows/bake-tiles.yml'
 permissions:
   contents: write
+# Prevent overlapping map bakes from racing to update the same PNG files.
+concurrency:
+  group: small-bako-bake-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   bake:
     runs-on: ubuntu-24.04
@@ -42,4 +46,22 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tiles/
-          git diff --cached --quiet || (git commit -m "Bake static illustrated downtown tiles from OSM" && git push)
+          if git diff --cached --quiet; then
+            echo "Illustrated tiles are already up to date."
+            exit 0
+          fi
+          git commit -m "Bake static illustrated downtown tiles from OSM"
+          # Another commit may arrive while Chromium bakes. Rebase first, never force push.
+          for attempt in 1 2 3 4; do
+            echo "Syncing generated artwork with remote main (attempt $attempt)..."
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo "Baked artwork pushed successfully."
+              exit 0
+            fi
+            echo "Remote changed during push; retrying safely."
+            sleep 2
+          done
+          echo "Could not push baked tiles after four attempts."
+          exit 1
