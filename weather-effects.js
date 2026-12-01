@@ -123,8 +123,8 @@ function draw(){
  const total=Math.min(18,Math.ceil(c.cloud/7)+2);
  const visible=[];
  for(let i=0;i<total;i++){
-  const x=wrap((random(i*2+1)-.5)*2550+east*clock,2900);
-  const z=wrap((random(i*2+2)-.5)*2550+south*clock,2900);
+  const x=wrap((i===0?0:(random(i*2+1)-.5)*2550)+east*clock,2900);
+  const z=wrap((i===0?0:(random(i*2+2)-.5)*2550)+south*clock,2900);
   const size=clamp(zoom*(86+random(i*13)*65),24,250);
   const shadow=map.project(x,z,0);
   const sky=map.project(x,z,55+random(i*7)*35);
