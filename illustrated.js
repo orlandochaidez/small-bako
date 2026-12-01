@@ -379,19 +379,31 @@ function draw(){
  for(const b of sorted)building(b);
 }
 function update(){needsDraw=true;requestAnimationFrame(draw);window.dispatchEvent(new Event('small-bako-view-changed'));}
-function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;update();}
+function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;info.hidden=true;update();}
 function focusMapPosition(lat,lon,zoom,caption){
  const p=toWorld({lat,lon});
  view.x=p.x;view.z=p.z;view.zoom=zoom;
  camera.offsetX=0;camera.offsetY=width<650?15:35;
  info.textContent=caption;info.hidden=false;update();
 }
+function southernMapReady(){
+ // Do not jump users into empty space before GitHub publishes the larger snapshot.
+ return buildings.filter(b=>b.cz>1400).length>=20;
+}
 function gotoBrundage(){
+ if(!southernMapReady()){
+   info.textContent='Brundage area map data is still being updated. Downtown remains available.';
+   info.hidden=false;return;
+ }
  // Brundage Lane and S Chester Ave, south end of the expanded downtown corridor.
  focusMapPosition(35.3540,-119.0190,width<650?.77:1.15,
    '📍 Brundage Lane at S Chester Avenue · South Bakersfield');
 }
 function showFullArea(){
+ if(!southernMapReady()){
+   info.textContent='Southern blocks are still being added to the map data.';
+   info.hidden=false;return;
+ }
  // Overview spans the original downtown focus and Brundage Lane.
  focusMapPosition(35.3637,-119.0192,width<650?.31:.52,
    '🗺️ Expanded Bakersfield · Downtown to Brundage Lane');
