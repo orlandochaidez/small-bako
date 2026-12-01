@@ -22,13 +22,15 @@ const exportButton=document.getElementById('businessExport');
 const storefrontToggle=document.getElementById('storefrontToggle');
 const storefrontStatus=document.getElementById('storefrontStatus');
 const storefrontTour=document.getElementById('storefrontTour');
+const nameToggle=document.getElementById('placeNamesToggle');
 const categories={
  food:['🍽️','#ba6b4f'],shops:['🛍️','#826ca5'],services:['🔧','#547ea1'],
  lodging:['🏨','#986d44'],culture:['🎭','#99648c'],civic:['🏛️','#688c70']
 };
 const area={lat:35.3741,lon:-119.0192};
 const lonScale=111320*Math.cos(area.lat*Math.PI/180),latScale=111132;
-let enabled=false,loading=false,places=[],selected=null,screenPins=[],storefrontCards=[],w=0,h=0,dpr=1,queued=false;
+let enabled=false,loading=false,places=[],selected=null,screenPins=[],storefrontCards=[],screenNameLabels=[],w=0,h=0,dpr=1,queued=false;
+let placeNamesOn=true,printedNames=0;
 let tourIndex=0;
 let lastListKey='',metadata=null;
 const saved=new Set();
@@ -68,10 +70,53 @@ function drawPin(x,y,radius,color,label,active=false){
  ctx.fillText(label,x,y+.3);
  ctx.restore();
 }
+// These are real source-attributed place names, not fabricated shop signs.
+function drawPlaceNames(view){
+ screenNameLabels=[];printedNames=0;
+ if(!placeNamesOn||view.zoom<.64||!places.length)return;
+ const limit=Math.min(w<650?14:37,view.zoom<1?9:view.zoom<1.5?17:view.zoom<2.2?27:40);
+ const fs=view.zoom>=2?11:10;
+ ctx.save();ctx.font='600 '+fs+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ const boxes=[],seen=new Map(),candidates=[];
+ for(const place of places){
+  if(!place.name||place.name.length>95)continue;
+  const p=project(place);if(!p||p.x<25||p.x>w-25||p.y<45||p.y>h-55)continue;
+  // Near-identical provider entries should not print duplicate names.
+  const key=place.name.trim().toLowerCase();
+  const loc=Math.round(place.lat*2000)+','+Math.round(place.lon*2000);
+  if(seen.get(key)?.has(loc))continue;
+  if(!seen.has(key))seen.set(key,new Set());
+  seen.get(key).add(loc);
+  const weight=({lodging:25,culture:24,civic:21,food:12,shops:8,services:5}[place.category]||0)+
+    (place.source==='osm'?5:0)+(saved.has(placeId(place))?22:0);
+  const distance=Math.hypot((p.x-w*.5)/(w||1),(p.y-h*.47)/(h||1));
+  candidates.push({place,x:p.x,y:p.y,score:weight-distance*24});
+ }
+ candidates.sort((a,b)=>b.score-a.score||a.place.name.localeCompare(b.place.name));
+ for(const item of candidates){
+  if(printedNames>=limit)break;
+  const label=item.place.name.length>26?item.place.name.slice(0,25).trimEnd()+'…':item.place.name;
+  const bw=Math.min(225,Math.ceil(ctx.measureText(label).width+15)),bh=fs+11;
+  const left=item.x-bw/2,top=item.y-22-bh/2;
+  if(left<6||top<6||left+bw>w-6||top+bh>h-6)continue;
+  if(boxes.some(b=>left<b.x+b.w+7&&left+bw+7>b.x&&top<b.y+b.h+5&&top+bh+5>b.y))continue;
+  ctx.fillStyle='#fffaf0ef';ctx.strokeStyle='#9dbeb29c';ctx.lineWidth=.9;
+  ctx.beginPath();ctx.roundRect(left,top,bw,bh,6);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#285b50';ctx.fillText(label,item.x,top+bh/2);
+  ctx.beginPath();ctx.arc(item.x,item.y-2,2.7,0,Math.PI*2);
+  ctx.fillStyle=(categories[item.place.category]||categories.services)[1];ctx.fill();
+  boxes.push({x:left,y:top,w:bw,h:bh});
+  screenNameLabels.push({place:item.place,x:left,y:top,w:bw,h:bh});
+  printedNames++;
+ }
+ ctx.restore();
+}
 function draw(){
- ctx.clearRect(0,0,w,h);screenPins=[];storefrontCards=[];
+ ctx.clearRect(0,0,w,h);screenPins=[];storefrontCards=[];screenNameLabels=[];printedNames=0;
  const view=state();
- if(!enabled||!view?.ready||view.zoom<.3){
+ if(!view?.ready||view.zoom<.3)return;
+ if(!enabled){
+  drawPlaceNames(view);
   if(storefrontStatus)storefrontStatus.textContent='Zoom in to explore miniature storefronts';
   return;
  }
@@ -122,6 +167,7 @@ function draw(){
   if(storefrontStatus.textContent!==message)storefrontStatus.textContent=message;
  }
  // Fall back to floating place-name labels when the miniature artwork is off.
+ if(placeNamesOn&&view.zoom>=.67&&view.zoom<2.35)drawPlaceNames(view);
  if(view.zoom>=2.35&&!storefrontToggle?.checked){
   const occupied=[];let printed=0;
   const singles=screenPins.filter(hit=>!hit.place.__cluster)
@@ -192,6 +238,7 @@ function toggleSaved(p){
  renderList();schedule();
 }
 function hitTest(x,y){
+ if(placeNamesOn){for(let i=screenNameLabels.length-1;i>=0;i--){const b=screenNameLabels[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return b.place;}}
  if(!enabled)return null;
  const artHit=window.SmallBakoStorefrontArt?.hitTest(storefrontCards,x,y);
  if(artHit)return artHit;
@@ -281,7 +328,7 @@ async function load(){
     &&((['node','way','relation'].includes(p.osm_type)&&Number.isFinite(Number(p.osm_id)))
        ||(p.source==='overture'&&typeof p.overture_id==='string')));
   metadata=raw;
-  renderList();
+  renderList();schedule();
  }catch(error){
   count.textContent='Place data unavailable · try closing and reopening';
   console.warn('Small Bako mapped places:',error);
@@ -303,6 +350,15 @@ favoriteOnly?.addEventListener('change',renderList);
 exportButton?.addEventListener('click',exportCsv);
 storefrontToggle?.addEventListener('change',schedule);
 storefrontTour?.addEventListener('click',showcase);
+function setNameLabels(active){
+ placeNamesOn=!!active;
+ if(nameToggle){nameToggle.setAttribute('aria-pressed',String(placeNamesOn));nameToggle.textContent=placeNamesOn?'📍 Hide place names':'📍 Show place names';}
+ if(placeNamesOn&&!places.length)load();
+ schedule();
+}
+nameToggle?.addEventListener('click',()=>setNameLabels(!placeNamesOn));
+window.smallBakoPlaceNameState=()=>({enabled:placeNamesOn,loaded:places.length,visible:printedNames,
+ labels:screenNameLabels.map(x=>({name:x.place.name,source:x.place.source||'osm',box:{x:x.x,y:x.y,w:x.w,h:x.h}}))});
 window.smallBakoStorefrontState=()=>({
  enabled,artEnabled:!!storefrontToggle?.checked,
  visible:storefrontCards.length,matchedBuildings:storefrontCards.filter(s=>!!s.building).length,
@@ -314,4 +370,5 @@ window.addEventListener('small-bako-view-changed',schedule);
 window.addEventListener('small-bako-roads-ready',()=>{schedule();if(enabled)renderList();});
 window.addEventListener('resize',resize);
 resize();
+if(placeNamesOn)load();
 })();
