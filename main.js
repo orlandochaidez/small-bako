@@ -22,28 +22,22 @@ function render(elements){let buildings=0;for(const e of elements){if(!e.geometr
 const query='[out:json][timeout:35];(way["building"](35.3690,-119.0265,35.3792,-119.0115);way["highway"~"^(primary|secondary|tertiary|residential|service|unclassified|living_street|pedestrian)$"](35.3690,-119.0265,35.3792,-119.0115););out geom;';
 function showDemo(message){clear(world);clear(traffic);roads=[];cars=[];demo();makeCars();document.querySelector('#status').textContent=message}
 async function load(){
-  showDemo('Showing starter miniature while real downtown map loads…');
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),12000);
-  try{
-    const endpoints=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
-    let data=null;
-    for(const endpoint of endpoints){
-      try{
-        const response=await fetch(endpoint,{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:controller.signal});
-        if(response.ok){data=await response.json();break}
-      }catch(err){console.warn('OSM endpoint failed',err)}
-    }
-    if(!data?.elements?.length)throw Error('OpenStreetMap API unavailable');
+  showDemo('Loading real Bakersfield map…');
+  try {
+    const response=await fetch('./data/downtown.json',{cache:'no-store'});
+    if(!response.ok)throw Error('Local downtown dataset not published yet');
+    const data=await response.json();
+    if(!data.elements?.length)throw Error('Local dataset empty');
     clear(world);clear(traffic);roads=[];cars=[];
     const count=render(data.elements);
     makeCars();
     document.querySelector('#status').textContent='Real downtown data: '+count+' buildings · '+roads.length+' roads';
   }catch(err){
-    console.warn('Keeping starter city',err);
-    showDemo('Starter city visible — real OSM data unavailable. Retry later.');
-  }finally{clearTimeout(timeout)}
+    console.warn('Local map not available',err);
+    showDemo('Starter city — waiting for real downtown dataset. '+err.message);
+  }
 }
+
 window.addEventListener('error',e=>{document.querySelector('#status').textContent='Map error: '+e.message});
 
 document.querySelector('#retry').onclick=load;document.querySelector('#reset').onclick=()=>{camera.position.set(240,320,310);ctl.target.set(0,0,0);ctl.update()};document.querySelector('#cars').onclick=e=>{traffic.visible=!traffic.visible;e.target.textContent=traffic.visible?'🚙 Hide cars':'🚙 Show cars'};document.querySelector('#plus').onclick=()=>{camera.position.sub(ctl.target).multiplyScalar(.8).add(ctl.target)};document.querySelector('#minus').onclick=()=>{camera.position.sub(ctl.target).multiplyScalar(1.25).add(ctl.target)};
