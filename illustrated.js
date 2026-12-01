@@ -1,4 +1,4 @@
-/* Small Bako illustrated map v1.1. Source: OSM geometry, no Google imagery or AI redraw. */
+/* Small Bako illustrated map v1.2. Source: OSM geometry, no Google imagery or AI redraw. */
 (()=>{
 'use strict';
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d',{alpha:false});
@@ -240,7 +240,7 @@ function draw(){
  const sorted=buildings.slice().sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
  for(const b of sorted)building(b);
 }
-function update(){needsDraw=true;requestAnimationFrame(draw);}
+function update(){needsDraw=true;requestAnimationFrame(draw);window.dispatchEvent(new Event('small-bako-view-changed'));}
 function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;update();}
 function zoomAt(factor,x=width/2,y=height/2){
  const old=view.zoom;view.zoom=Math.min(4,Math.max(.22,view.zoom*factor));const scale=view.zoom/old;
@@ -248,6 +248,7 @@ function zoomAt(factor,x=width/2,y=height/2){
  camera.offsetY=y-height/2-(y-height/2-camera.offsetY)*scale;
  update();
 }
+function focusBuilding(id){const b=buildings.find(item=>item.id===id);if(!b){info.hidden=false;info.textContent='This landmark is not available in our map snapshot.';return;}view.x=b.cx;view.z=b.cz;view.zoom=2.3;camera.offsetX=0;camera.offsetY=100;info.textContent=b.name+(b.estimated?' · Illustrated height':'');info.hidden=false;update();}
 function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}view.x=fox.cx;view.z=fox.cz;view.zoom=2.3;camera.offsetX=0;camera.offsetY=105;info.textContent='🎭 Majestic Fox Theater · 2001 H Street';info.hidden=false;update();}
 function hitTest(x,y){
  // Approximate top-face polygon hit test, in reverse painter order.
@@ -261,6 +262,7 @@ canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-dra
 canvas.addEventListener('pointerup',e=>{if(!drag)return;const clicked=!drag.moved;drag=null;canvas.classList.remove('dragging');if(clicked){const b=hitTest(e.clientX,e.clientY);if(b){info.hidden=false;info.textContent=b.name+(b.estimated?' · Height estimated':'');}else info.hidden=true;}});
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?.84:1.19,e.clientX,e.clientY);},{passive:false});
 document.getElementById('home').onclick=reset;document.getElementById('fox').onclick=gotoFox;
+const padreButton=document.getElementById('padre');if(padreButton)padreButton.onclick=()=>focusBuilding(59480517);
 document.getElementById('zoomIn').onclick=()=>zoomAt(1.3);document.getElementById('zoomOut').onclick=()=>zoomAt(1/1.3);
 document.getElementById('export').onclick=()=>{draw();const a=document.createElement('a');a.download='small-bako-illustration.png';a.href=canvas.toDataURL('image/png');a.click();};
 window.addEventListener('resize',()=>{resize();update();});
@@ -269,7 +271,7 @@ async function load(){
    const res=await fetch('./data/downtown.json',{cache:'no-store'});if(!res.ok)throw Error('Dataset HTTP '+res.status);
    const json=await res.json();for(const element of json.elements||[]){
      if(!element.geometry)continue;const points=element.geometry.map(toWorld);const tags=element.tags||{};
-     if(tags.highway){const w=tags.highway==='primary'?15:tags.highway==='service'?6:10;roads.push({p:points,w});}
+     if(tags.highway){const w=tags.highway==='primary'?15:tags.highway==='service'?6:10;roads.push({p:points,w,name:tags.name||'',id:element.id});}
      else if(tags.building&&points.length>=4){
        const hRaw=Number.parseFloat(tags.height),floors=Number.parseFloat(tags['building:levels']);
        const hasHeight=Number.isFinite(hRaw)&&hRaw>0||Number.isFinite(floors)&&floors>0;
@@ -300,7 +302,7 @@ async function load(){
      window.__smallBakoBaking=false;needsDraw=true;draw();
      return image;
    };
-   window.smallBakoTrafficState=()=>({roads,zoom:view.zoom,project:screen,ready:true});
+   window.smallBakoTrafficState=()=>({roads,buildings,zoom:view.zoom,project:screen,ready:true});
    window.dispatchEvent(new Event('small-bako-roads-ready'));
    if(!new URLSearchParams(location.search).has('bake'))loadTiles();
  }catch(error){status.textContent='Map unavailable: '+error.message+' · Try reloading';console.error(error);}
