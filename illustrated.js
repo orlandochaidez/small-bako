@@ -11,7 +11,7 @@ const buildingModel=window.SmallBakoBuildingModel;
 const streetModel=window.SmallBakoStreetModel;
 const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
 let width=0,height=0,pixelRatio=1,roads=[],buildings=[],orderedBuildings=[],fox=null,needsDraw=true;
-let renderQueued=false,viewNotifyQueued=false,lastFrameAt=0,interactionUntil=0,settleTimer=0,fastFrame=false;
+let renderQueued=false,lastFrameAt=0,interactionUntil=0,settleTimer=0,fastFrame=false;
 let visibleBuildings=0,visibleRoads=0,renderCount=0,fastRenderCount=0,paintMs=0;
 let inspectingStreets=false,selectedRoad=null;
 // Prefer the current vector artwork until its pre-rendered tile atlas is regenerated.
@@ -464,18 +464,13 @@ function scheduleDraw(){
   if(!needsDraw)return;
   if(now<interactionUntil&&now-lastFrameAt<28){scheduleDraw();return;}
   draw();lastFrameAt=now;
+  // Notify the overlays only when the base map has actually rendered.
+  // This caps expensive labels, place signs and lighting at the map's own
+  // interaction frame rate instead of redrawing them on every raw pointer event.
+  window.dispatchEvent(new Event('small-bako-view-changed'));
  });
 }
-function update(){
- needsDraw=true;scheduleDraw();
- if(!viewNotifyQueued){
-  viewNotifyQueued=true;
-  requestAnimationFrame(()=>{
-   viewNotifyQueued=false;
-   window.dispatchEvent(new Event('small-bako-view-changed'));
-  });
- }
-}
+function update(){needsDraw=true;scheduleDraw();}
 function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;info.hidden=true;update();}
 function focusMapPosition(lat,lon,zoom,caption){
  const p=toWorld({lat,lon});
