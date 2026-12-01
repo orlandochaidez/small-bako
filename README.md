@@ -1,27 +1,20 @@
 # 🌴 Small Bako — Downtown Bakersfield miniature city
 
-**NEW:** Public-ready live photorealistic viewer starter is in [`photoreal/`](photoreal/) (Cesium frontend + Google Cloud Run proxy with Secret Manager). See [`photoreal/DEPLOY.md`](photoreal/DEPLOY.md) for the required one-time Cloud Run setup. The public page deliberately shows a setup message until the backend URL is configured; no API key is committed and visitors will not enter one.
+The main illustrated city is complete and hosted on GitHub Pages. Optional viewers remain available in [`three.html`](three.html), [`google-3d.html`](google-3d.html), and [`photoreal/`](photoreal/); those experiments are not part of the core map. The separate photoreal viewer requires a configured backend and applicable Google Maps Platform terms and billing.
 
 A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
 
-## Main illustrated map (v1.3)
-The front page `index.html` displays an original, isometric, illustrated downtown map generated from the repository's `data/downtown.json` OSM snapshot by `illustrated.js`. No image generation API, Google Tiles API, or Google tile-derived artwork is used to produce it.
+## Main illustrated map (current)
 
-- Pan by dragging, zoom with scroll/buttons, click the top of buildings for their names, and jump to the mapped Fox Theater or Padre Hotel.
-- **v1.3:** more hand-drawn decorations, all generated free from our original Canvas code: clipped roof skylights, illustrated solar panels, rooftop hatches, geometric flower murals on select façades, small fictional storefront signs, street lamps and planters near mapped roads. These are artistic additions and not a surveyed inventory, or actual store names. Tile manifest v4 causes the illustration to rebake and avoids reusing old cached tile art.
-- **v1.2:** a separate `labels.js` Canvas overlay shows real named OSM streets from `data/downtown.json`, with collision-avoidance, and badges for selected OSM-mapped landmarks. Toggle with **Hide labels / Show labels**. Labels are rendered dynamically on top of baked tiles so label density stays legible as you pan and zoom. No Google API key required. The map snapshot contains 31 distinct OSM road names; landmark labels only appear for mapped features.
-- **v1.1:** stylized crosswalks at selected OSM road junctions are part of the static artwork. A separate `traffic.js` canvas animates small cars along mapped road segments at runtime, with an on/off button and reduced-motion preference respected. All road markings and cars are decorative simulations, not survey-accurate crosswalk records or live traffic data.
-- v1.0 adds distinct building styles, storefront awnings and windows, façade trim, rooftop machinery and parapet accents, and special illustrated sign/roof palettes for OSM-mapped **Majestic Fox Theater** (way 59516616) and **Padre Hotel** (way 59480517). These are stylized interpretations, not measured architectural reconstructions.
-- v0.9 adds deterministic decorative palm trees and parked cars along selected streets. These are illustration props and **not** actual surveyed tree or parked-vehicle locations. The same graphics are baked into the tile artwork when the baking workflow runs.
-- **Save illustration** exports the currently visible map as a PNG.
-- Building footprint outlines use OSM geometry; heights are estimated where missing. Colors, roofs, windows, and shadows are original procedural artistic approximations, not photographic survey data.
-- A GitHub Actions workflow now **bakes a 4×4 atlas of 768-pixel PNG tiles** from this same Canvas illustration using a headless Chromium browser. The script is `scripts/bake_tiles.cjs` and the workflow is `.github/workflows/bake-tiles.yml`.
-- Once the workflow commits the v4 `tiles/manifest.json` and 16 updated PNG files, the main viewer automatically uses the pre-rendered tile atlas at normal zoom and seamlessly falls back to the live drawing engine at close zoom or whenever tile assets are unavailable.
-- Click **Save illustration** to export a PNG from the browser. GitHub Actions can be manually rerun to regenerate the shared tile atlas after code or OSM edits.
-- These first tiles use one fixed render resolution, not a complete multi-resolution pyramid. Building quality, tiling levels, and better labels remain future work.
-- The previous interactive Three.js miniature remains in `three.html`, and Google photorealistic tiles remain optional at `google-3d.html`.
+The public website is [Small Bako](https://orlandochaidez.github.io/small-bako/). It draws real OSM road centerlines and building outlines from `data/downtown.json` with original miniature-style Canvas artwork. The city runs from Downtown to Brundage Lane.
 
+- **Move around:** drag or touch to pan; mouse wheel, pinch, or `+`/`−` buttons to zoom. The compass rose shows true geographic north in the fixed isometric projection.
+- **Places and details:** tap buildings, real named businesses, mapped street names and bus-stop markers for more information. The Fox Theater and Padre Hotel controls focus the real mapped landmarks.
+- **Efficient artwork:** the current atlas is **v5: 70 lazy-loaded WebP tiles**, not the previous 16 PNG tiles. Sharp live vectors render automatically up close, while tiles accelerate browsing at normal zoom.
+- **Live information:** reported aircraft, bus and train positions are separate, timestamped observations. Additional cars, buses, trains, trees and weather visuals are illustrated or simulated and never presented as live GPS positions.
+- **Artwork vs reality:** streets and footprints come from OSM, but most building heights, colors, rooftop details and decorative vehicles are approximations rather than surveys. Use Street Check to inspect the OSM source.
 
+See the dedicated sections below for the atlas, interactive layers, weather, compass, and optional alternative 3D viewers. Older versions remain available in Git history for rollback; they are not separate copies in the current web root.
 
 ## Photorealistic aerial view (live, no Google content storage)
 Open `google-3d.html` for an aerial view similar in perspective to a photographed miniature city. The page uses **CesiumJS** with live Google Photorealistic 3D Tiles and now defaults to a north-up orthographic camera tilted about 48° downward. Use **Aerial**, **Perspective**, **Closer**, and **Wider**; **Hide controls** keeps the view uncluttered.
@@ -45,6 +38,16 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 4. To publish a shared world, replace the repository's `world/world.json` with the exported JSON and commit it. Other visitors without local edits load that shared version.
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
+
+## Repository cleanup audit (December 1, 2026)
+
+Small Bako's active `main` tree contains **127 files totaling approximately 3.7 MiB**. Most bytes are actual map resources: `data/downtown.json` (~2.06 MB), `data/businesses.json` (~154 KB), and the **70 WebP atlas files (~1.21 MiB combined)**. The old v4 PNG tiles are **already removed** (zero current PNG atlas files). The v5 tile images must remain in the repository for fast browsing and its 70-tile integrity checks.
+
+All three remote branches serve a purpose: `main` publishes the website; `aircraft-feed` and `transit-feed` publish position snapshots without rebuilding GitHub Pages. Deleting either feed branch would break the corresponding live data connection.
+
+The older `three.html` + `main.js` mode, `google-3d.html` + `world-editor.js` + `world/world.json`, and `photoreal/` backend/frontend are optional **different features**, not unused version backups. They are not downloaded with the main map unless you open their pages. Do not delete them until intentionally retiring those views. A clean alternative is to archive them in a separate repository after updating links.
+
+The repository's larger reported Git storage includes historical commits, which are useful rollback points. Deleting a current file does **not** delete it from Git history; rewriting Git history to reclaim storage can break refs and should not be done casually. The safe housekeeping policy is to remove clearly obsolete generated artifacts or inaccurate documentation, retain live resources and backups, and periodically audit for new redundant files.
 
 ## Geographic compass for isometric navigation
 
