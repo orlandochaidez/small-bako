@@ -25,6 +25,8 @@ const {chromium}=require('playwright');
   if(Math.abs(compass.northDegrees-compass.expected)>0.15||
      Math.abs(compass.northDegrees-60)>0.5)
    throw Error('Compass points away from OSM true north: '+JSON.stringify(compass));
+  if(!['N','E','S','W'].every((axis,index)=>Math.abs(compass.cardinalBearings[axis]-[60,120,240,300][index])<.5))
+   throw Error('Isometric cardinal directions are not projected correctly: '+JSON.stringify(compass.cardinalBearings));
   if(compass.cardinal.join('')!=='NESW'||!compass.needle.includes('rotate(')||
      compass.deviceHeading||compass.mapRotates)
    throw Error('Compass needle or cardinal labels missing: '+JSON.stringify(compass));
