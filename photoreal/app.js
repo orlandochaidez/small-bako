@@ -1,7 +1,7 @@
 /* Small Bako Live Photoreal. Public keyless frontend, Google tiles via Cloud Run proxy. */
 (()=>{
  'use strict';
- const status=document.querySelector('#status'),backend=(window.SMALL_BAKO_BACKEND||'').trim().replace(/\/$/,'');
+ const status=document.querySelector('#status'),backend='https://small-bako-tiles-491586276944.us-west2.run.app';
  const center={lon:-119.0187,lat:35.3733};
  const ui={zoomIn:document.querySelector('#zoomIn'),zoomOut:document.querySelector('#zoomOut'),home:document.querySelector('#home'),mode:document.querySelector('#mode')};
  let viewer=null,tileset=null,ortho=true,width=1500;
@@ -49,10 +49,6 @@
  }
  async function start(){
    weather();
-   if(!backend||!/^https:\/\//.test(backend)){
-     status.textContent='Deployment needed: configure the backend URL in photoreal/config.js. Your visitors will not enter a key.';
-     return;
-   }
    try{
      const health=await fetch(backend+'/health');
      if(!health.ok)throw Error('Backend health check failed ('+health.status+')');
