@@ -87,7 +87,9 @@ def fetch_city_lines():
         ids=id_payload.get("objectIds")
         if not isinstance(ids,list):
             raise RuntimeError(f"City GIS ID query had no objectIds for slice {section+1}")
-        print(f"City GIS slice {section+1}/{sections}: {l        def pull_batch(chunk):
+        print(f"City GIS slice {section+1}/{sections}: {len(ids)} road IDs",flush=True)
+
+        def pull_batch(chunk):
             if not chunk:return
             fields={
                 "where":"1=1",
