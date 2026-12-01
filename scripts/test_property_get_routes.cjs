@@ -32,6 +32,9 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
    if(w>800){
     // Simulate a real pointer tap inside the Fox Theater's official polygon.
     // Only GIS parcel geometry, not the building's business name, can match.
+    await page.locator('#propertyExplorerToggle').click();
+    await page.locator('#propertyExplorerToggle').click();
+    assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).selectedApn,null);
     const parcel=parcels.parcels.find(p=>p.apn==='00323202');
     assert(parcel,'Expected Fox Theater parcel in county GIS geometry');
     const core=parcel.geometry.slice(0,-1);
