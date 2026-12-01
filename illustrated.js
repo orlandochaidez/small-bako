@@ -609,6 +609,9 @@ function showBuildingInfo(b){
  }
  link.style.display='block';link.style.marginTop='7px';
  info.append(heading,metadata,link);info.hidden=false;
+ // Match the physical building to assessed LAND parcels through real polygon
+ // intersections, never from a business's storefront or occupant name.
+ window.SmallBakoParcelInfo?.show(b.id,info);
 }
 function focusBuilding(id){
  const b=buildings.find(item=>item.id===id);
@@ -616,6 +619,8 @@ function focusBuilding(id){
  view.x=b.cx;view.z=b.cz;view.zoom=2.3;camera.offsetX=0;camera.offsetY=100;
  showBuildingInfo(b);update();
 }
+// Useful for source-grounded building selection in other map panels and tests.
+window.smallBakoInspectBuilding=id=>focusBuilding(Number(id));
 function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}focusBuilding(fox.id);}
 function showRoadInfo(r){
  selectedRoad=r;info.replaceChildren();
