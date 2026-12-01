@@ -50,7 +50,7 @@ async function show(buildingId,parent){
   const data=await load();
   if(!safe())return;
   status.remove();
-  const match=data.records[id];
+  const match=data.records[id]||data.records['-'+id]; // City GIS synthetic building IDs are positive on canvas, negative in source
   found=match?1:0;lastCount=match?.parcels?.length||0;
   if(!match){
    const note=document.createElement('div');note.className='parcelMessage';
