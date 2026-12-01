@@ -9,6 +9,35 @@ const {chromium}=require('playwright');
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.smallBakoTrafficState?.()?.ready===true,{timeout:45000});
   console.log('Map geometry loaded:',await page.locator('#status').innerText());
+  // The compass must follow geographic north in the isometric OSM projection;
+  // it is not a device magnetometer or rotating-map control.
+  await page.waitForFunction(()=>window.smallBakoCompassState?.().projectionReady===true,{timeout:10000});
+  const compass=await page.evaluate(()=>{
+   const status=window.smallBakoCompassState();
+   const state=window.smallBakoTrafficState();
+   const a=state.project(0,0,0),b=state.project(0,-100,0);
+   const expected=(Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI+360)%360;
+   const cardinal=[...document.querySelectorAll('#compassRose [data-cardinal]')]
+    .map(el=>el.dataset.cardinal);
+   return {...status,expected,cardinal,
+    needle:document.getElementById('compassNeedle').style.transform};
+  });
+  if(Math.abs(compass.northDegrees-compass.expected)>0.15||
+     Math.abs(compass.northDegrees-60)>0.5)
+   throw Error('Compass points away from OSM true north: '+JSON.stringify(compass));
+  if(compass.cardinal.join('')!=='NESW'||!compass.needle.includes('rotate(')||
+     compass.deviceHeading||compass.mapRotates)
+   throw Error('Compass needle or cardinal labels missing: '+JSON.stringify(compass));
+  await page.locator('#compassRose').click();
+  if(await page.locator('#compassRose').getAttribute('aria-expanded')!=='true'||
+     !(await page.locator('#compassTip').innerText()).includes('isometric'))
+   throw Error('Compass direction explanation failed to open');
+  await page.keyboard.press('Escape');
+  if(await page.locator('#compassRose').getAttribute('aria-expanded')!=='false')
+   throw Error('Compass explanation did not close on Escape');
+  console.log('PASS: True-north isometric compass, accessible labels, details and Escape');
+
+
 
   // A completed v5 bake must render actual images without downloading the
   // whole 70-tile atlas. The page still has vector fallback for older v4 builds.
