@@ -8,12 +8,12 @@
  function flyHome(){
    if(!viewer)return;
    try{
-     if(ortho){viewer.camera.switchToOrthographic();viewer.camera.frustum.width=width;}
-     else viewer.camera.switchToPerspective();
+     if(ortho){viewer.camera.switchToOrthographicFrustum();viewer.camera.frustum.width=width;}
+     else viewer.camera.switchToPerspectiveFrustum();
      viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(center.lon,center.lat,1550),
        orientation:{heading:0,pitch:Cesium.Math.toRadians(-48),roll:0}});
      viewer.scene.requestRender();
-   }catch(e){status.textContent='Camera error: '+e.message;}
+   }catch(e){console.error('Camera error',e);status.textContent='Camera error: '+e.message;}
    updateScale();
  }
  function updateScale(){
@@ -54,21 +54,23 @@
      if(!health.ok)throw Error('Backend health check failed ('+health.status+')');
      const body=await health.json();
      if(!body.configured)throw Error('Cloud Run is missing the GOOGLE_MAP_TILES_API_KEY secret');
-     viewer=new Cesium.Viewer('map',{imageryProvider:false,baseLayerPicker:false,geocoder:false,
+     viewer=new Cesium.Viewer('map',{imageryProvider:false,globe:false,baseLayerPicker:false,geocoder:false,
        animation:false,timeline:false,homeButton:false,sceneModePicker:false,
        navigationHelpButton:false,fullscreenButton:false,requestRenderMode:true});
      viewer.scene.globe.show=false;
      viewer.scene.skyAtmosphere.show=false;
      viewer.scene.skyBox.show=false;
      viewer.scene.backgroundColor=Cesium.Color.fromCssColorString('#edf1eb');
+     flyHome();
+     status.textContent='Centered on Downtown Bakersfield · Loading Google 3D tiles…';
      tileset=viewer.scene.primitives.add(new Cesium.Cesium3DTileset({
        url:backend+'/api/tiles/v1/3dtiles/root.json',showCreditsOnScreen:true,maximumScreenSpaceError:15
      }));
-     flyHome();
      await tileset.readyPromise;
      status.textContent='Live aerial Downtown Bakersfield · Google 3D tiles streaming. Drag to explore.';
      // Cesium may still need time to refine the tiles in the current view.
      tileset.tileLoad?.addEventListener(()=>viewer.scene.requestRender());
+     tileset.tileFailed?.addEventListener((error)=>{console.error('Tile failed',error);status.textContent='Google 3D tile error: '+(error.message||'Request failed');});
    }catch(e){console.error(e);status.textContent='Map connection error: '+(e.message||e);}
  }
  start();
