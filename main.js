@@ -14,7 +14,7 @@ const colors=['#e9b28c','#e9d4a6','#b4cfcc','#e5c3b5','#c4d7ad','#f2dcb9','#d5b4
 const asphalt=mat('#707b7b'),sidewalk=mat('#e3dac9'),lanePaint=mat('#fff2d7'),roofPalette=['#dfd5bd','#c8b8a6','#a8b7b1','#d4c5b0'].map(mat);const wallPalette=colors.map(mat),outlineMat=new T.LineBasicMaterial({color:'#6a6661',transparent:true,opacity:.56});
 const origin=[35.3741,-119.0192],latScale=111132,lonScale=111320*Math.cos(origin[0]*Math.PI/180);
 const pt=g=>new T.Vector2((g.lon-origin[1])*lonScale,-(g.lat-origin[0])*latScale);
-let roads=[],cars=[],pickable=[],foxPosition=null,outlineSegments=[],windowMatrices=[],rooftopMatrices=[],batchObjects=[];const tmp=new T.Object3D(),unitBox=new T.BoxGeometry(1,1,1);
+let roads=[],cars=[],pickable=[],foxPosition=null,outlineSegments=[],windowMatrices=[],rooftopMatrices=[],batchObjects=[],awningMatrices=[],doorMatrices=[],trimMatrices=[],roofLipMatrices=[];const tmp=new T.Object3D(),unitBox=new T.BoxGeometry(1,1,1);
 function clear(g){
   while(g.children.length){
     const obj=g.children[0];g.remove(obj);
@@ -32,7 +32,9 @@ function addBatch(matrices,material){
   mesh.instanceMatrix.needsUpdate=true;world.add(mesh);batchObjects.push(mesh);
 }
 function finishDetails(){
-  addBatch(windowMatrices,glass);addBatch(rooftopMatrices,mat('#a5aba4'));
+  addBatch(windowMatrices,glass);addBatch(rooftopMatrices,rooftopMaterial);
+  addBatch(awningMatrices,awningMaterial);addBatch(doorMatrices,doorMaterial);
+  addBatch(trimMatrices,trimMaterial);addBatch(roofLipMatrices,roofLipMaterial);
   if(outlineSegments.length){
     const geom=new T.BufferGeometry();
     geom.setAttribute('position',new T.Float32BufferAttribute(outlineSegments,3));
@@ -82,7 +84,39 @@ function road(points,width=10){
     }
   }
 }
-function building(points,h,name,color){
+function architecturalDetails(points,h,id){
+  // Selective stylized details inferred from footprint proportions, not surveyed building façades.
+  if(points.length<4)return;
+  const edges=[];
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],len=a.distanceTo(b);
+    if(len>7&&len<160)edges.push({a,b,len});
+  }
+  if(!edges.length)return;
+  const edge=edges.reduce((best,e)=>e.len>best.len?e:best,edges[0]);
+  const {a,b,len}=edge;
+  const dx=(b.x-a.x)/len,dz=(b.y-a.y)/len,normalX=-dz,normalZ=dx;
+  const angle=Math.atan2(dx,dz);
+  const mx=(a.x+b.x)/2,mz=(a.y+b.y)/2;
+  if(id%5===0&&len>13&&h>=8){
+    // Low-rise storefront entrance, glazed ground-level windows, and a warm awning.
+    instanceMatrix(awningMatrices,mx+normalX*.6,4.25,mz+normalZ*.6,Math.min(len*.72,24),.5,2.8,angle);
+    instanceMatrix(doorMatrices,mx+normalX*.35,1.9,mz+normalZ*.35,2.5,3.6,.25,angle);
+    for(let side of [-1,1]){
+      const x=mx+dx*side*Math.min(len*.22,6),z=mz+dz*side*Math.min(len*.22,6);
+      instanceMatrix(windowMatrices,x+normalX*.3,2.3,z+normalZ*.3,3,2.4,.2,angle);
+    }
+  }else if(id%7===0&&h>14){
+    // Horizontal cream trim gives older downtown blocks a recognizable rhythm.
+    for(let y=5;y<h-2&&y<26;y+=4.5)
+      instanceMatrix(trimMatrices,mx+normalX*.2,y,mz+normalZ*.2,Math.min(len*.85,42),.32,.5,angle);
+  }
+  if(id%4===0&&h>8&&len>13){
+    // A minimal roof parapet, batched with others instead of new meshes per building.
+    instanceMatrix(roofLipMatrices,mx,h+.75,mz,Math.min(len,65),1.3,.6,angle);
+  }
+}
+function building(points,h,name,color,id=0){
   if(points.length<4)return;
   const shape=new T.Shape();
   shape.moveTo(points[0].x,-points[0].y);
@@ -92,7 +126,7 @@ function building(points,h,name,color){
   const id=Math.abs(Math.floor(points[0].x*3+points[0].y*7));
   const walls=wallPalette[colors.indexOf(color)]||wallPalette[0],roof=roofPalette[id%roofPalette.length];
   const m=new T.Mesh(g,[roof,walls]);
-  m.position.y=.18;m.userData.name=name;m.userData.isBuilding=true;world.add(m);pickable.push(m);addOutline(points,h);
+  m.position.y=.18;m.userData.name=name;m.userData.isBuilding=true;world.add(m);pickable.push(m);addOutline(points,h);architecturalDetails(points,h,id);
   // A small rooftop mechanical unit adds a recognizable miniature silhouette.
   if(h>12&&points.length>=5){
     const xs=points.map(p=>p.x),zs=points.map(p=>p.y);
@@ -103,6 +137,7 @@ function building(points,h,name,color){
   }
 }
 const glass=mat('#658d9a'),frameMaterial=mat('#f4e8d2'),theaterRed=mat('#a54e4a'),theaterGold=mat('#e9c679');
+const rooftopMaterial=mat('#a5aba4'),awningMaterial=mat('#bb795f'),doorMaterial=mat('#426373'),trimMaterial=mat('#f5e8d3'),roofLipMaterial=mat('#a79b8a');
 function boxPart(parent,w,h,d,x,y,z,material){
   const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);
   mesh.position.set(x,y,z);parent.add(mesh);return mesh;
@@ -149,9 +184,9 @@ function windows(points,h,id){
 function tree(x,z){const stem=new T.Mesh(new T.CylinderGeometry(.45,.65,3,5),mat('#927756'));stem.position.set(x,1.5,z);const top=new T.Mesh(new T.IcosahedronGeometry(3.4,0),mat('#5a9f72'));top.position.set(x,5,z);world.add(stem,top)}
 function demo(){for(let i=-5;i<=5;i++){road([new T.Vector2(i*80,-500),new T.Vector2(i*80,500)],11);road([new T.Vector2(-500,i*80),new T.Vector2(500,i*80)],11)}for(let i=-5;i<5;i++)for(let j=-5;j<5;j++){let s=Math.abs(i*41+j*67),x=i*80+17,z=j*80+17;if(s%11===0){tree(x+15,z+15);continue}building([new T.Vector2(x,z),new T.Vector2(x+40,z),new T.Vector2(x+40,z+39),new T.Vector2(x,z+39),new T.Vector2(x,z)],9+s%28,'Illustrative demo building',colors[s%colors.length])}}
 function makeCars(){clear(traffic);cars=[];roads.filter(r=>r.length>1).slice(0,75).forEach((points,i)=>{const m=new T.Group();const body=new T.Mesh(new T.BoxGeometry(4,2,7),mat(['#e7a75e','#f6f0dc','#db7772','#79b7bb'][i%4]));body.position.y=2;const roof=new T.Mesh(new T.BoxGeometry(3,1.5,3),mat('#c6dce0'));roof.position.y=3.6;m.add(body,roof);traffic.add(m);cars.push({m,points,t:(i*.173)%1,speed:.00003+i%5*.000009})})}
-function render(elements){let buildings=0;for(const e of elements){if(!e.geometry)continue;const p=e.geometry.map(pt),t=e.tags||{};if(t.highway)road(p,t.highway==='primary'?15:t.highway==='service'?6:10);else if(t.building){let h=parseFloat(t.height)||parseFloat(t['building:levels'])*3.2||8+e.id%23;building(p,Math.min(90,h),t.name||'Downtown building',colors[e.id%colors.length]);if(e.id===59516616){foxTheater(p,Math.min(90,h));const xs=p.map(q=>q.x),zs=p.map(q=>q.y);foxPosition=new T.Vector3((Math.min(...xs)+Math.max(...xs))/2,0,(Math.min(...zs)+Math.max(...zs))/2);}else windows(p,Math.min(90,h),e.id);buildings++}}if(!buildings||!roads.length)throw Error('Incomplete map data');for(let i=0;i<65;i++)tree(Math.sin(i*73)*490,Math.cos(i*31)*490);finishDetails();return buildings}
+function render(elements){let buildings=0;for(const e of elements){if(!e.geometry)continue;const p=e.geometry.map(pt),t=e.tags||{};if(t.highway)road(p,t.highway==='primary'?15:t.highway==='service'?6:10);else if(t.building){let h=parseFloat(t.height)||parseFloat(t['building:levels'])*3.2||8+e.id%23;building(p,Math.min(90,h),t.name||'Downtown building',colors[e.id%colors.length],e.id);if(e.id===59516616){foxTheater(p,Math.min(90,h));const xs=p.map(q=>q.x),zs=p.map(q=>q.y);foxPosition=new T.Vector3((Math.min(...xs)+Math.max(...xs))/2,0,(Math.min(...zs)+Math.max(...zs))/2);}else windows(p,Math.min(90,h),e.id);buildings++}}if(!buildings||!roads.length)throw Error('Incomplete map data');for(let i=0;i<65;i++)tree(Math.sin(i*73)*490,Math.cos(i*31)*490);finishDetails();return buildings}
 const query='[out:json][timeout:35];(way["building"](35.3690,-119.0265,35.3792,-119.0115);way["highway"~"^(primary|secondary|tertiary|residential|service|unclassified|living_street|pedestrian)$"](35.3690,-119.0265,35.3792,-119.0115););out geom;';
-function showDemo(message){pickable=[];foxPosition=null;outlineSegments=[];windowMatrices=[];rooftopMatrices=[];batchObjects=[];clear(world);clear(traffic);roads=[];cars=[];demo();finishDetails();makeCars();document.querySelector('#status').textContent=message}
+function showDemo(message){pickable=[];foxPosition=null;outlineSegments=[];windowMatrices=[];rooftopMatrices=[];batchObjects=[];awningMatrices=[];doorMatrices=[];trimMatrices=[];roofLipMatrices=[];clear(world);clear(traffic);roads=[];cars=[];demo();finishDetails();makeCars();document.querySelector('#status').textContent=message}
 async function load(){
   showDemo('Loading real Bakersfield map…');
   try {
