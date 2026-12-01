@@ -1,12 +1,8 @@
 name: Bake illustrated downtown tiles
+# Manual-only until the illustrated tile atlas is enabled again.
+# The public website currently renders current OSM vectors directly.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'illustrated.js'
-      - 'data/downtown.json'
-      - 'scripts/bake_tiles.cjs'
-      - '.github/workflows/bake-tiles.yml'
 permissions:
   contents: write
 # Prevent overlapping map bakes from racing to update the same PNG files.
