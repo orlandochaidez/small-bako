@@ -46,6 +46,18 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
 
+## Full-corridor pre-rendered map tiles (v5)
+
+The main illustrated map now prefers a **70-tile WebP atlas (10 columns × 7 rows, 768 px each, baked at 1.6x)** covering the actual OSM mapped area from Downtown Bakersfield through Brundage Lane. Tile images are drawings produced by our own Canvas map renderer from OpenStreetMap geometry; not satellite imagery, commercial aerial photos, or inferred live building observations.
+
+- **Fast panning and moderate zoom:** The base map draws nearby decoded tile images rather than reconstructing thousands of polygon walls, storefront awnings, parked cars and foliage at every navigation frame. Individual image requests are lazy-loaded in closest-first order, limited to five concurrent downloads and a bounded decoded-image cache. The user never downloads all 70 tiles just to see Downtown.
+- **No holes or blank areas:** The map keeps its original live vector renderer as a fallback until all visible tiles have loaded, if the atlas is stale/missing, when the viewport extends beyond the atlas, or when zoomed closer than the native bake resolution (about 1.7x). At close zoom, the original live OSM geometry and detailed facades remain sharp. The real streets and buildings still support clickable details, Street Check, pan/pinch and export.
+- **Unchanged live layers:** Real aircraft, timestamped bus/train observations, GET stop markers, OSM railways, miniature motion, storefront signs, weather, and Bakersfield daytime lighting are still independent overlays on the original map coordinate system. The selected Street Check road highlight draws on top of baked streets.
+- **Automatic rebuilds:** The GitHub Actions workflow \`.github/workflows/bake-tiles.yml\` regenerates compressed WebP from the same renderer and OSM snapshot when mapping code or road/building data changes, and after the real OSM refresh workflow finishes. The bake script writes a source SHA-256 fingerprint to \`tiles/manifest.json\` and validates whole-map geographic coverage; it commits tile images only after image, integrity and full interactive browser tests pass. Once baked, v4 PNG atlas files are retired.
+- **Debug state:** \`window.smallBakoTileState()\` exposes atlas availability, live-vs-tile render mode, visible/loaded images, cache/network counts and bake fingerprint. \`window.smallBakoRenderStats()\` includes tile frame counts and retains all original vector-renderer counters.
+
+First visits still download the required mapping data for precise object picking and live overlay geometry. Rendering and tile-image caching primarily reduce repeat navigation work; actual startup speed depends on connection, device and browser cache.
+
 ## Rendering and navigation performance (new)
 
 The illustrated city now runs a faster lightweight draw path without removing real map features or changing the underlying OpenStreetMap geometry.
