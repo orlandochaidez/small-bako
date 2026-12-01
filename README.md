@@ -2,6 +2,11 @@
 
 An experimental stylized 3D city viewer built with **Three.js** and **OpenStreetMap**. Separate from the Porterville project.
 
+## Optional Google Photorealistic 3D Tiles viewer
+Visit `google-3d.html` (or click **Google 3D** in the miniature app) to enter your own **Google Maps Platform Map Tiles API** key. The viewer uses CesiumJS to stream tiles directly from Google, displays attribution, and does **not** save the key into this repository or browser storage. Requests transmit the browser-provided key directly to Google, where usage may be billable.
+
+Enable Map Tiles API and billing in your Google Cloud project, restrict the key to the Map Tiles API and appropriate website HTTP referrers such as `https://orlandochaidez.github.io/*`, and configure usage quotas/budget alerts. Budget alerts are not hard spending caps. This optional viewer does not replace the OSM miniature app, which still runs without a key.
+
 ## Run locally
 Run `python3 -m http.server 8000` in this directory, then visit http://localhost:8000.
 
