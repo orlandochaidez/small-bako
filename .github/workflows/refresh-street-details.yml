@@ -1,0 +1,68 @@
+name: Refresh real mapped downtown street details
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 16 10 * *'
+  push:
+    paths:
+      - 'scripts/fetch_street_details.py'
+      - '.github/workflows/refresh-street-details.yml'
+permissions:
+  contents: write
+concurrency:
+  group: small-bako-osm-street-details
+  cancel-in-progress: false
+jobs:
+  source-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Download only real, source-attributed downtown OSM street fixtures
+        run: |
+          python -m py_compile scripts/fetch_street_details.py
+          python scripts/fetch_street_details.py
+      - name: Validate quality, geographic coordinates and compact size
+        run: |
+          python - <<'PY'
+          import json,os
+          d=json.load(open('data/street-details.json',encoding='utf8'))
+          assert d['license']=='ODbL-1.0'
+          assert sum(d['counts'].values())>=15
+          assert len(d['points'])<1801 and len(d['paths'])<701
+          assert os.path.getsize('data/street-details.json')<950000
+          kinds={'signal','crossing','stop','entrance','tree'}
+          for p in d['points']:
+            assert p['kind'] in kinds
+            assert 35.3525<=p['lat']<=35.3792 and -119.0265<=p['lon']<=-119.0115
+            assert isinstance(p['id'],int)
+          assert all(len(x['geometry'])>=2 for x in d['paths'])
+          print('PASS: mapped OSM street fixtures',d['counts'])
+          PY
+      - name: Publish lightweight real street fixtures with provenance
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/street-details.json
+          if git diff --cached --quiet; then
+            echo 'Mapped street details already current.'
+            exit 0
+          fi
+          git commit -m "Add verified OSM sidewalks, crossing points, signals, trees and parking"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo 'Published source-backed OSM street fixtures.'
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
