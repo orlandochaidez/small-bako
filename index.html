@@ -5,7 +5,7 @@
 <title>Small Bako — Illustrated Downtown</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font:14px system-ui,sans-serif;background:#cbded0;color:#203936}
-#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#map.dragging{cursor:grabbing}
+#trafficLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#map.dragging{cursor:grabbing}
 header{position:fixed;z-index:2;top:15px;left:15px;padding:16px 19px;background:#fffaf1ef;border-radius:17px;box-shadow:0 8px 30px #23342e23;max-width:min(380px,calc(100vw - 30px))}
 h1{margin:0;font-size:25px;letter-spacing:-1px}p{margin:5px 0 0;font-size:12px}#status{color:#496e64}
 nav{position:fixed;z-index:2;left:15px;bottom:15px;display:flex;flex-wrap:wrap;gap:7px;max-width:calc(100vw - 30px)}
@@ -16,18 +16,19 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 </style>
 </head>
 <body>
-<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas>
-<header><h1>🌴 Small Bako</h1><p>Downtown Bakersfield · Illustrated city v1.0</p><p id="status">Loading real downtown geometry…</p></header>
+<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas>
+<header><h1>🌴 Small Bako</h1><p>Downtown Bakersfield · Illustrated city v1.1</p><p id="status">Loading real downtown geometry…</p></header>
 <div id="info" hidden></div>
 <nav>
 <button id="fox">🎭 Fox Theater</button>
 <button id="home">⌖ Downtown</button>
 <button id="zoomIn">＋</button><button id="zoomOut">－</button>
+<button id="trafficToggle" aria-pressed="true">🚗 Hide moving cars</button>
 <button id="export">↓ Save illustration</button>
 <a class="control" href="./three.html">🏙️ 3D miniature</a>
 <a class="control" href="./google-3d.html">🌎 Google 3D</a>
 </nav>
 <aside>Pan: drag · Zoom: wheel/pinch · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></aside>
-<script src="./illustrated.js?v=10" defer></script>
+<script src="./illustrated.js?v=11" defer></script><script src="./traffic.js?v=11" defer></script>
 </body>
 </html>
