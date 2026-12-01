@@ -183,7 +183,7 @@ function choose(item){
   'Mapped place in Downtown–Brundage';
  const focus=window.smallBakoSearchNavigate;
  if(typeof focus==='function'){
-  focus({lat:item.lat,lon:item.lon,zoom:2.05,buildingId:item.kind==='building'||item.kind==='parcel'?item.buildingId:null,
+  focus({lat:item.lat,lon:item.lon,zoom:2.05,suppressInfo:item.kind==='business',buildingId:item.kind==='building'||item.kind==='parcel'?item.buildingId:null,
    caption:item.kind==='road'?'🛣️ '+item.name:item.kind==='parcel'?'🏠 '+item.name:'📍 '+item.name});
  }else window.smallBakoFocusPoint?.(item.lat,item.lon,2.05);
  if(item.kind==='business')window.smallBakoBusinessShow?.(item.data,false);
