@@ -168,7 +168,7 @@ function draw(){
  }
  // Fall back to floating place-name labels when the miniature artwork is off.
  if(placeNamesOn&&view.zoom>=.67&&view.zoom<2.35)drawPlaceNames(view);
- if(view.zoom>=2.35&&!storefrontToggle?.checked){
+ if(placeNamesOn&&view.zoom>=2.35&&!storefrontToggle?.checked){
   const occupied=[];let printed=0;
   const singles=screenPins.filter(hit=>!hit.place.__cluster)
    .sort((a,b)=>Number(b.place===selected)-Number(a.place===selected));
