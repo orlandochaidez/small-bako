@@ -13,11 +13,57 @@ button,a.control{appearance:none;background:#fffaf1f2;border:1px solid #e0e3d4;b
 #info{position:fixed;z-index:2;right:15px;top:15px;max-width:min(280px,40vw);padding:12px 15px;background:#fffaf1ed;border-radius:12px;box-shadow:0 5px 22px #203b2c22;font-size:12px}#info[hidden]{display:none}
 aside{position:fixed;right:15px;bottom:15px;background:#fffaf1dc;padding:8px 10px;border-radius:9px;font-size:11px}
 a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13px}h1{font-size:21px}nav{left:8px;bottom:8px}aside{display:none}#info{top:auto;bottom:75px;left:8px;right:auto;max-width:90vw}}
+
+/* Live local information floats above the illustrated city, never inside the map canvas. */
+#bakoLive{position:fixed;right:16px;top:16px;z-index:4;width:310px;max-width:calc(100vw - 32px);
+ padding:15px 17px;border-radius:17px;background:#fffaf1f2;color:#24473e;
+ border:1px solid #e4e5d8;box-shadow:0 12px 36px #2d51432e;backdrop-filter:blur(12px)}
+.liveTop{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;font-weight:700}
+.liveSignal{color:#28765a;letter-spacing:.05em}.liveSignal.offline{color:#a05c48}
+.liveClock{font-size:11px;color:#65766f;font-weight:500;white-space:nowrap}
+.liveHeading{display:flex;justify-content:space-between;align-items:center;margin:12px 0 9px;font-size:12px}
+.liveHeading b{font-size:14px}.liveTools{display:flex;align-items:center;gap:5px}
+.liveTools button{padding:4px 8px;min-width:31px;min-height:29px;box-shadow:none;font-size:15px}
+.liveConditions{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+#weatherIcon{font-size:40px;line-height:1.2}#weatherTemp{font-weight:800;font-size:37px;line-height:1.1;letter-spacing:-1px}
+#weatherDescription{display:block;font-size:13px;margin-top:4px;color:#627168}
+.liveStats{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding-top:12px;border-top:1px solid #cbd8cd}
+.liveStats div{font-size:11px;color:#6d7971}.liveStats strong{display:block;font-size:13px;color:#274f43;margin-top:2px}
+#weatherUpdated{font-size:10px;color:#6f8076;margin:12px 0 5px}
+.liveSources{font-size:10px;color:#64766b;line-height:1.4}.liveSources a{color:#246757;text-decoration:underline}
+#bakoLive.collapsed{width:250px}#bakoLive.collapsed .liveBody{display:none}
+@media(max-width:800px){#bakoLive{top:auto;right:10px;bottom:125px;width:285px;max-height:calc(100vh - 156px);overflow:auto}}
+@media(max-width:500px){#bakoLive{bottom:120px;right:8px;width:min(280px,calc(100vw - 16px));padding:10px 12px}
+#bakoLive .liveStats{gap:7px}#bakoLive #weatherTemp{font-size:33px}}
 </style>
 </head>
 <body>
 <canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas>
 <header><h1>🌴 Small Bako</h1><p>Downtown Bakersfield · Detailed illustrated city</p><p id="status">Loading real downtown geometry…</p></header>
+
+<section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
+ <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
+ <div class="liveHeading"><b>🌤️ Bakersfield Now</b><div class="liveTools">
+  <button id="liveRefresh" type="button" title="Refresh weather" aria-label="Refresh weather data">↻</button>
+  <button id="liveCollapse" type="button" title="Collapse live information" aria-label="Collapse live information" aria-expanded="true">−</button>
+ </div></div>
+ <div class="liveBody">
+  <div class="liveConditions"><span id="weatherIcon" aria-hidden="true">🌤️</span><div>
+   <strong id="weatherTemp">—°</strong><span id="weatherDescription">Loading conditions…</span>
+  </div></div>
+  <div class="liveStats">
+   <div>Feels like<strong id="weatherFeels">—</strong></div>
+   <div>Wind<strong id="weatherWind">—</strong></div>
+   <div>Humidity<strong id="weatherHumidity">—</strong></div>
+   <div>Today's high / low<strong id="weatherHighLow">—</strong></div>
+   <div>Peak rain chance<strong id="weatherRainChance">—</strong></div>
+   <div>Next sun event<strong id="weatherSun">—</strong></div>
+   <div style="grid-column:1/-1">Air quality · US AQI<strong id="airQuality">Loading…</strong></div>
+  </div>
+  <div id="weatherUpdated" role="status" aria-live="polite">Weather data loading…</div>
+  <div class="liveSources">Model estimates, not street sensors · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> / <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener noreferrer">CAMS ENSEMBLE</a></div>
+ </div>
+</section>
 <div id="info" hidden></div>
 <nav>
 <button id="fox">🎭 Fox Theater</button>
@@ -31,6 +77,6 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Double-click to zoom · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></aside>
-<script src="./illustrated.js?v=16" defer></script><script src="./traffic.js?v=12" defer></script><script src="./labels.js?v=12" defer></script>
+<script src="./illustrated.js?v=16" defer></script><script src="./traffic.js?v=12" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=1" defer></script>
 </body>
 </html>
