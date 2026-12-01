@@ -215,7 +215,7 @@ function facadeDetail(a,end,b,edgeIndex,zShift){
  const count=Math.min(12,Math.floor(length/Math.max(8,8*zoom)));
  if(count<1)return;
  const lowRise=b.kind==='storefront'||b.kind==='landmark';
- const floors=Math.max(1,Math.min(10,Math.round(b.h/3.6)));
+ const floors=Math.max(1,Math.min(12,Math.round(b.floorCount||b.h/3.3)));
  const top=zShift;
  // Fine decorative floor trim for historic / commercial buildings.
  if(b.kind==='office'||b.kind==='hotel'||b.kind==='landmark'){
@@ -319,27 +319,104 @@ function landmarkSign(b){
  ctx.fillStyle=b.kind==='landmark'?'#7c403b':'#634840';
  ctx.fillText(text,s.x,s.y);ctx.restore();
 }
+// Geometric roof profiles are used only when an OSM roof:shape is tagged.
+// Untagged buildings remain flat roofed to avoid inventing specific structures.
+function drawTaggedRoof(b){
+ const p=b.points,profile=b.roofShape,rise=b.roofRise;
+ const eave=b.h-rise;
+ const face=(verts,fill)=>{
+  ctx.beginPath();
+  verts.forEach((v,i)=>{const q=screen(v.x,v.z,v.h);if(!i)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);});
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle='#5b625773';ctx.lineWidth=Math.max(.6,view.zoom*.9);ctx.stroke();
+ };
+ const point=(q,h)=>({x:q.x,z:q.z,h});
+ const mid=(a,c,h)=>({x:(a.x+c.x)*.5,z:(a.z+c.z)*.5,h});
+ if(rise>0&&p.length===4&&profile==='pyramidal'){
+  const apex={x:b.cx,z:b.cz,h:b.h};
+  for(let i=0;i<4;i++){
+   face([point(p[i],eave),point(p[(i+1)%4],eave),apex],
+     shade(b.roof,i%2?-.06:.06));
+  }
+  return;
+ }
+ if(rise>0&&p.length===4&&['gabled','hipped','half-hipped'].includes(profile)){
+  const length0=Math.hypot(p[1].x-p[0].x,p[1].z-p[0].z);
+  const length1=Math.hypot(p[2].x-p[1].x,p[2].z-p[1].z);
+  const longestEdge0=(length0>=length1)!==(b.roofOrientation==='across');
+  const a=longestEdge0?p[0]:p[1], bb=longestEdge0?p[1]:p[2];
+  const c=longestEdge0?p[2]:p[3], d=longestEdge0?p[3]:p[0];
+  let r0=mid(d,a,b.h),r1=mid(bb,c,b.h);
+  if(profile!=='gabled'){
+   const move=.18;
+   const new0={x:r0.x+(r1.x-r0.x)*move,z:r0.z+(r1.z-r0.z)*move,h:b.h};
+   const new1={x:r1.x+(r0.x-r1.x)*move,z:r1.z+(r0.z-r1.z)*move,h:b.h};
+   r0=new0;r1=new1;
+  }
+  face([point(a,eave),point(bb,eave),r1,r0],shade(b.roof,.04));
+  face([point(c,eave),point(d,eave),r0,r1],shade(b.roof,-.08));
+  face([point(d,eave),point(a,eave),r0],shade(b.roof,-.02));
+  face([point(bb,eave),point(c,eave),r1],shade(b.roof,.01));
+  return;
+ }
+ ctx.beginPath();shape(p,b.h);ctx.fillStyle=b.roof;ctx.fill();
+ ctx.lineWidth=Math.max(.6,view.zoom*.9);ctx.strokeStyle='#5b625773';ctx.stroke();
+}
+// Visual landmark art inspired by public architectural photographs, not a
+// building survey. Mapped polygons/height provenance remain independent.
+function drawLandmarkArchitecture(b){
+ if(view.zoom<.57)return;
+ const z=view.zoom;
+ if(b.kind==='landmark'){
+  // Fox Theater's characteristic cream tower, blue cap and red FOX lettering.
+  const q=screen(b.cx,b.cz,b.h);
+  const tx=q.x-14*z,ty=q.y-2*z;
+  ctx.save();
+  ctx.fillStyle='#f1e2c9';ctx.strokeStyle='#bca891';ctx.lineWidth=Math.max(1,z*.65);
+  ctx.fillRect(tx-6*z,ty-21*z,12*z,21*z);ctx.strokeRect(tx-6*z,ty-21*z,12*z,21*z);
+  ctx.fillStyle='#799eaf';ctx.beginPath();
+  ctx.ellipse(tx,ty-21*z,6*z,3*z,0,Math.PI,2*Math.PI);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#9cb9c5';ctx.fillRect(tx-3*z,ty-19*z,6*z,7*z);
+  ctx.fillStyle='#aa4e48';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='900 '+Math.max(7,8*z)+'px system-ui';ctx.fillText('FOX',tx,ty-8*z);
+  ctx.fillStyle='#efe5ce';ctx.fillRect(q.x-27*z,q.y+2*z,54*z,6*z);
+  ctx.fillStyle='#955c4c';ctx.fillRect(q.x-25*z,q.y+4*z,50*z,1.3*z);
+  ctx.restore();
+ }else if(b.kind==='hotel'){
+  // Padre Hotel's pale multi-floor facade and rooftop letter sign.
+  const q=screen(b.cx,b.cz,b.h);
+  ctx.save();
+  ctx.strokeStyle='#a88d72';ctx.lineWidth=Math.max(.8,1.4*z);
+  ctx.beginPath();shape(b.points,b.h+1);ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.font='800 '+Math.max(9,9*z)+'px system-ui';
+  ctx.fillStyle='#a64b48';ctx.fillText('PADRE',q.x,q.y-4*z);
+  ctx.font='700 '+Math.max(7,6.5*z)+'px system-ui';ctx.fillText('HOTEL',q.x,q.y+2*z);
+  ctx.restore();
+ }
+}
 function building(b){
- const p=b.points;if(p.length<3)return;const h=b.h,zShift=b.h*view.zoom*.82;
+ const p=b.points;if(p.length<3)return;
+ const wallHeight=b.h-(b.roofRise||0);
+ const zShift=wallHeight*view.zoom*.82;
+ const baseShift=(b.baseHeight||0)*view.zoom*.82;
  // A soft illustrated footprint shadow, independent of any Google 3D imagery.
  const a=screen(p[0].x+3,p[0].z+3);ctx.beginPath();ctx.moveTo(a.x+7,a.y+8);
  for(let i=1;i<p.length;i++){const q=screen(p[i].x+3,p[i].z+3);ctx.lineTo(q.x+7,q.y+8);}
  ctx.closePath();ctx.fillStyle='#56725b22';ctx.fill();
  const sideA=b.color,sideB=shade(sideA,-0.15);
- for(let i=0;i<p.length-1;i++){
-   const a=screen(p[i].x,p[i].z),bb=screen(p[i+1].x,p[i+1].z);
+ for(let i=0;i<p.length;i++){
+   const a=screen(p[i].x,p[i].z),bb=screen(p[(i+1)%p.length].x,p[(i+1)%p.length].z);
    const depth=(p[i+1].x-p[i].x)+(p[i+1].z-p[i].z);
-   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(bb.x,bb.y);ctx.lineTo(bb.x,bb.y-zShift);ctx.lineTo(a.x,a.y-zShift);ctx.closePath();
+   ctx.beginPath();ctx.moveTo(a.x,a.y-baseShift);ctx.lineTo(bb.x,bb.y-baseShift);ctx.lineTo(bb.x,bb.y-zShift);ctx.lineTo(a.x,a.y-zShift);ctx.closePath();
    ctx.fillStyle=depth>0?sideA:sideB;ctx.fill();ctx.strokeStyle='#6c736751';ctx.lineWidth=.7;ctx.stroke();
    facadeDetail(a,bb,b,i,zShift);
-   paintedWallArt(a,bb,b,i,zShift);
-   storefrontSign(a,bb,b,i,zShift);
+   // No invented murals or shop signs on actual mapped buildings.
  }
- ctx.beginPath();shape(p,b.h);ctx.fillStyle=b.roof;ctx.fill();ctx.lineWidth=Math.max(.6,view.zoom*.9);ctx.strokeStyle='#5b625773';ctx.stroke();
- roofDetail(b);
- rooftopIllustrations(b);
- roofTypeDetail(b);
- landmarkSign(b);
+ drawTaggedRoof(b);
+ // Keep mapped parking/civic illustrations. Avoid randomized solar, HVAC,
+ // murals, or fabricated businesses when the goal is real-world accuracy.
+ if(b.kind==='parking'||b.kind==='civic'||b.kind==='church')roofTypeDetail(b);
+ drawLandmarkArchitecture(b);
 }
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
 function draw(){
