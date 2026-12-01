@@ -60,7 +60,7 @@
               animation:false,timeline:false,homeButton:false,sceneModePicker:false,
               navigationHelpButton:false,fullscreenButton:false,requestRenderMode:true
             });
-            viewer.scene.globe.show=false;
+            if(viewer.scene.globe)viewer.scene.globe.show=false;
           }
           if(tileset){viewer.scene.primitives.remove(tileset);tileset=null;}
           tileset=viewer.scene.primitives.add(new Cesium.Cesium3DTileset({
