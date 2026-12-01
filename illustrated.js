@@ -14,10 +14,15 @@ let width=0,height=0,pixelRatio=1,roads=[],buildings=[],orderedBuildings=[],fox=
 let renderQueued=false,lastFrameAt=0,interactionUntil=0,settleTimer=0,fastFrame=false;
 let visibleBuildings=0,visibleRoads=0,renderCount=0,fastRenderCount=0,paintMs=0;
 let inspectingStreets=false,selectedRoad=null;
-// Prefer the current vector artwork until its pre-rendered tile atlas is regenerated.
-const USE_BAKED_TILES=false;
-const TILE_SIZE=768, TILE_COLS=4, TILE_ROWS=4, BAKE_ZOOM=2;
-const tileImages=new Map();let tilesAvailable=false;
+// A validated WebP tile atlas accelerates zoomed-out browsing of the *whole*
+// mapped Downtown -> Brundage corridor. The exact OSM vectors remain available
+// immediately as fallback and at close zoom for crisp geometry and Street Check.
+const USE_BAKED_TILES=true;
+const TILE_VERSION=5,TILE_SIZE=768,TILE_COLS=10,TILE_ROWS=7,BAKE_ZOOM=1.6;
+const TILE_ZOOM_LIMIT=BAKE_ZOOM*1.08,TILE_CACHE_LIMIT=26,TILE_CONCURRENT_LOADS=5;
+const tileImages=new Map(),tilePending=new Set(),tileFailed=new Set();
+let tilesAvailable=false,tileInFlight=0,tileRequests=0,tileFrames=0,tileFallbackFrames=0;
+let tileMode='vector',activeTiles=0,tileBuild='',tileManifest=null;
 const toWorld=p=>({x:(p.lon-origin.lon)*lonScale,z:-(p.lat-origin.lat)*latScale});
 const iso=(x,z,h=0)=>({x:(x-z)*0.70710678,y:(x+z)*0.40824829-h*0.82});
 function screen(x,z,h=0){const p=iso(x-view.x,z-view.z,h);return {x:width/2+camera.offsetX+p.x*view.zoom,y:height/2+camera.offsetY+p.y*view.zoom};}
@@ -731,7 +736,9 @@ async function load(){
     window.smallBakoRenderStats=()=>({
      roadsTotal:roads.length,buildingsTotal:buildings.length,
      visibleRoads,visibleBuildings,renderCount,fastRenderCount,
-     fastFrame,lastDrawMs:Math.round(paintMs*10)/10,dpr:pixelRatio,zoom:view.zoom
+     fastFrame,lastDrawMs:Math.round(paintMs*10)/10,dpr:pixelRatio,zoom:view.zoom,
+     tileMode,tilesReady:tilesAvailable,tileBuild,tileFrames,tileFallbackFrames,
+     activeTiles,cachedTiles:tileImages.size,tileRequests,failedTiles:tileFailed.size
     });
    window.dispatchEvent(new Event('small-bako-roads-ready'));
    if(USE_BAKED_TILES&&!new URLSearchParams(location.search).has('bake'))loadTiles();
