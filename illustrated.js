@@ -13,7 +13,7 @@ const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
 let width=0,height=0,pixelRatio=1,roads=[],buildings=[],orderedBuildings=[],fox=null,needsDraw=true;
 let renderQueued=false,lastFrameAt=0,interactionUntil=0,settleTimer=0,fastFrame=false;
 let visibleBuildings=0,visibleRoads=0,renderCount=0,fastRenderCount=0,paintMs=0;
-let inspectingStreets=false,selectedRoad=null;
+let inspectingStreets=false,selectedRoad=null,cityBuildingCount=0;
 // A validated WebP tile atlas accelerates zoomed-out browsing of the *whole*
 // mapped Downtown -> Brundage corridor. The exact OSM vectors remain available
 // immediately as fallback and at close zoom for crisp geometry and Street Check.
@@ -591,14 +591,22 @@ function showBuildingInfo(b){
  const metadata=document.createElement('div');
  metadata.style.marginTop='6px';
  const heightDesc=b.heightSource==='mapped height'?'OSM-tagged height':
-  b.heightSource==='mapped floors'?'Approximate height from OSM floor count':'Illustrative height (not measured)';
+  b.heightSource==='mapped floors'?(b.source==='bakersfield_city_gis'?'Approximate height from City GIS mapped stories':'Approximate height from OSM floor count'):
+  'Illustrative height (not measured)';
  metadata.textContent=Math.round(b.h*3.28084)+' ft tall on map · '+heightDesc+
   (b.floorCount!==null?' · '+b.floorCount+' mapped levels':'')+
   (b.roofTagged?' · roof: '+b.roofShape:'');
  const link=document.createElement('a');
- link.href='https://www.openstreetmap.org/way/'+String(b.id);
+ link.href=b.source==='bakersfield_city_gis'?
+  'https://gis.bakersfieldcity.us/webmaps/rest/services/General/Buildings/MapServer/0':
+  'https://www.openstreetmap.org/way/'+String(b.id);
  link.target='_blank';link.rel='noopener noreferrer';
- link.textContent='Inspect mapped building ↗';
+ link.textContent=b.source==='bakersfield_city_gis'?'City of Bakersfield GIS footprint ↗':'Inspect OSM building ↗';
+ if(b.source==='bakersfield_city_gis'){
+  const note=document.createElement('small');note.style.display='block';note.style.marginTop='5px';
+  note.textContent='City GIS-mapped footprint; stories and named facilities may be outdated. Not proof of current occupancy.';
+  metadata.append(document.createElement('div'),note);
+ }
  link.style.display='block';link.style.marginTop='7px';
  info.append(heading,metadata,link);info.hidden=false;
 }
@@ -761,7 +769,13 @@ window.addEventListener('resize',()=>{resize();update();});
 async function load(){
  try{
    const res=await fetch('./data/downtown.json',{cache:'default'});if(!res.ok)throw Error('Dataset HTTP '+res.status);
-   const json=await res.json();for(const element of json.elements||[]){
+   const json=await res.json();
+   cityBuildingCount=Math.max(0,Number(json.small_bako_building_sources?.city_gis_buildings)||0);
+   if(tilesAvailable&&Number(tileManifest?.cityBuildings||0)!==cityBuildingCount){
+    tilesAvailable=false;tileImages.clear();tileMode='stale';
+    console.info('New city building polygons detected; drawing live vectors until tile bake completes.');
+   }
+   for(const element of json.elements||[]){
      if(!element.geometry)continue;const points=element.geometry.map(toWorld);const tags=element.tags||{};
      if(tags.highway){
        if(!streetModel)throw Error('Street model script failed to load');
@@ -775,6 +789,7 @@ async function load(){
        const b=buildingModel.resolve(Math.abs(element.id||1),tags,points);
        if(!b)continue;
        b.color=b.wall;
+       b.source=tags['small_bako:source']||'osm';
        b.estimated=b.heightSource!=='mapped height';
         b._bounds=isoBounds(b.points,b.h+3);
         b._shade=shade(b.color,-.15);
@@ -786,7 +801,9 @@ async function load(){
     orderedBuildings=buildings.slice().sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
    const surveyed=buildings.filter(b=>b.heightSource==='mapped height').length;
    const floorMapped=buildings.filter(b=>b.heightSource==='mapped floors').length;
-   status.textContent='OSM buildings '+buildings.length+' · heights: '+surveyed+' tagged, '+floorMapped+' floor-based, others estimated';
+   status.textContent='Mapped buildings '+buildings.length+
+    (cityBuildingCount?' · OSM '+(buildings.length-cityBuildingCount)+' + City GIS '+cityBuildingCount:' · OpenStreetMap')+
+    ' · heights: '+surveyed+' tagged, '+floorMapped+' floor-based, others estimated';
    update();
    window.smallBakoBakeTile=(col,row)=>{
      if(!Number.isInteger(col)||!Number.isInteger(row)||col<0||col>=TILE_COLS||row<0||row>=TILE_ROWS)throw Error('Invalid tile');
@@ -809,7 +826,7 @@ async function load(){
      visibleRoads,visibleBuildings,renderCount,fastRenderCount,
      fastFrame,lastDrawMs:Math.round(paintMs*10)/10,dpr:pixelRatio,zoom:view.zoom,
      tileMode,tilesReady:tilesAvailable,tileBuild,tileFrames,tileFallbackFrames,
-     activeTiles,cachedTiles:tileImages.size,tileRequests,failedTiles:tileFailed.size
+     activeTiles,cachedTiles:tileImages.size,tileRequests,failedTiles:tileFailed.size,cityBuildings:cityBuildingCount
     });
    window.dispatchEvent(new Event('small-bako-roads-ready'));
    // The atlas manifest starts fetching in parallel with the large OSM JSON.
@@ -830,6 +847,10 @@ async function loadTiles(){
    return;
   }
   tileManifest=manifest;tileBuild=String(manifest.sourceHash||'').slice(0,12);
+  if(Number(manifest.cityBuildings||0)!==cityBuildingCount&&window.smallBakoTrafficState?.()?.ready){
+   console.info('City building data is newer than tile atlas; using current vectors.');
+   return;
+  }
   tilesAvailable=true;
   // Actual image downloads occur only for the current visible tile rows and
   // columns. A visitor never has to fetch the entire atlas up front.
