@@ -129,7 +129,6 @@ def fetch_city_lines():
 
         for begin in range(0,len(ids),60):
             pull_batch(ids[begin:begin+60])
-ey":canon(name),"paths":clean}
         time.sleep(.25)
     if len(results)<100:raise RuntimeError(f"Too few City GIS roads: {len(results)}; skipped {len(skipped_city_object_ids)}")
     print(f"City GIS downloaded {len(results)} unique features; {len(set(skipped_city_object_ids))} IDs could not be checked",flush=True)
