@@ -9,7 +9,7 @@ permissions:
   contents: write
 concurrency:
   group: small-bako-osm-refresh-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Download real OpenStreetMap buildings and roads
+      - name: Download real OpenStreetMap buildings and roads in four small map segments
         run: python scripts/fetch_osm.py
       - name: Commit dataset
         run: |
