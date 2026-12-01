@@ -10,6 +10,8 @@ on:
       - 'tiles/*.webp'
       - 'live.js'
       - 'compass.js'
+      - 'ui-layout.js'
+      - 'scripts/test_ui_layout.cjs'
       - 'parcel-info.js'
       - 'data/building-parcels.json'
       - 'scripts/fetch_building_parcels.py'
@@ -55,6 +57,8 @@ jobs:
           node --check weather-effects.js
           node --check illustrated.js
           node --check compass.js
+          node --check ui-layout.js
+          node --check scripts/test_ui_layout.cjs
           node --check parcel-info.js
           node --check scripts/bake_tiles.cjs
           node --check scripts/test_tile_artifacts.cjs
@@ -92,6 +96,7 @@ jobs:
             sleep 1
           done
           node scripts/test_live_layers.cjs
+          node scripts/test_ui_layout.cjs
       - name: Print server errors if test fails
         if: failure()
         run: cat /tmp/small-bako-browser-test-http.log || true
