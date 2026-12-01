@@ -11,7 +11,15 @@ In GitHub repository **Settings → Pages**, choose **Deploy from a branch**, br
 ## Controls
 Left-drag pans; right-drag rotates; scroll/pinch zooms. Buttons reset the camera, reload data, and toggle simulated cars.
 
-## Data and limitations
-Real downtown building footprints and roads are fetched from the public Overpass API. Height values are estimated where missing. Trees are decorative; cars are simulated, not real traffic. If Overpass is unavailable, a clearly marked **illustrative demo grid** is displayed. Requires internet access for the Three.js CDN and OSM data. Public Overpass is rate-limited and not suitable as a production backend; a static self-hosted data snapshot is a future improvement.
+## v0.5 miniature city visual system
+- Orthographic isometric-style camera with zoom controls and responsive framing.
+- Soft warm fill lighting, pastel roofs, shared building material palettes and merged rooftop/silhouette outline geometry.
+- GPU-instanced windows and rooftop equipment, reducing draw calls for repeated objects.
+- Fox Theater button and clickable building names remain available.
+- All building footprints, roads and available names are loaded from `data/downtown.json`, refreshed by `.github/workflows/refresh-map.yml` with `scripts/fetch_osm.py`.
+- Building heights are estimated when OSM has no height data; roofs, windows, cars, trees and theater façade are decorative approximations.
 
-No Google key, paid API, or OpenAI API is used. OpenStreetMap data © OpenStreetMap contributors, licensed under ODbL: https://www.openstreetmap.org/copyright. Three.js is MIT-licensed.
+## Data and limitations
+The displayed geometry uses a static snapshot of OpenStreetMap building footprints and roads. Missing heights are estimated; trees and cars are simulated, not surveyed. A clearly marked illustration grid is used if the local dataset cannot be loaded. Requires internet access for the Three.js CDN, but does not request Overpass on each page view.
+
+No Google key, paid API, or OpenAI API is used. OpenStreetMap data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright. Three.js is MIT-licensed.
