@@ -46,6 +46,16 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
 
+## Agency stops, route connections and Bakersfield daylight
+
+**Real GET bus stop markers:** The `🚏 Hide/Show stops` control in the live-transit panel toggles published Golden Empire Transit stops, with stop/platform IDs, official scheduled route associations and names. Tapping a marker shows published route badges and a link to GET service information; clicking `📍 Downtown hub` zooms to a real Downtown Transit Center platform. Nearby bus stops are drawn at the feed's exact provided positions (no inferred curb placement, no promised arrivals). Stop clusters expand when you zoom in.
+
+**Source and updates:** `scripts/fetch_transit_stops.py` downloads the agency's official static GTFS archive (stops.txt, routes.txt, trips.txt, stop_times.txt) and joins scheduled trips to published stop-route connections. `.github/workflows/refresh-transit-stops.yml` updates `data/transit-stops.json` weekly when successful; failed refreshes retain the previous map. Live bus markers, if observed, link reported GTFS route IDs to agency route short/long names. Clicking a real vehicle shows its last reported position, timestamp, and speed/trip if supplied; this is **not** a stop ETA.
+
+**Nearby Amtrak station:** Bakersfield Amtrak (BFD), 601 Truxtun Avenue, is east of the current miniature's mapped footprint. The panel links to [Amtrak's actual BFD station](https://www.amtrak.com/stations/bfd.html) but deliberately does not draw the station at a false position on an unmapped block. The Downtown Transit Center is actually within the mapped area.
+
+**Clock-aware day/night:** `time-lighting.js` overlays a creative warm-sunset and cool-night miniature look; local clock uses the IANA `America/Los_Angeles` time zone. Auto mode follows real Bakersfield time and today's Open-Meteo estimated sunrise/sunset, with a clearly labeled approximate-clock fallback if live weather is unavailable. Day/Sunset/Night are explicit manual **creative previews**, not current conditions. Small streetlight-like glows are stylized road art, not verified lamp positions or actual streetlight operation. This is independent of the existing weather animation, cars, aircraft and businesses.
+
 ## Buses, trains and planes — observed positions vs miniature movement
 
 The illustrated front page now has separate 🚌 Buses, 🚆 Trains and ✈️ Aircraft switches. These overlays work alongside panning, zooming, weather, businesses and the existing illustrated miniature. They are not for navigation or actual arrival information.
