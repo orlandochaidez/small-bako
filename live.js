@@ -12,7 +12,7 @@ const weatherEndpoint=new URL('https://api.open-meteo.com/v1/forecast');
 const airEndpoint=new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
 const base={latitude:String(latitude),longitude:String(longitude),timezone:zone};
 for(const [k,v] of Object.entries(base)){weatherEndpoint.searchParams.set(k,v);airEndpoint.searchParams.set(k,v);}
-weatherEndpoint.searchParams.set('current','temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day');
+weatherEndpoint.searchParams.set('current','temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,rain,showers,snowfall,weather_code,is_day');
 weatherEndpoint.searchParams.set('daily','temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max');
 weatherEndpoint.searchParams.set('temperature_unit','fahrenheit');
 weatherEndpoint.searchParams.set('wind_speed_unit','mph');
@@ -81,6 +81,15 @@ async function getWeather(){
  show('weatherRainChance',d&&Number.isFinite(d.precipitation_probability_max?.[0])?round(d.precipitation_probability_max[0])+'%':'—');
  show('weatherUpdated','Model time '+clockTime(c.time)+' PT · auto-refresh ~10 min');
  root.dataset.day=day?'true':'false';
+ const weatherFx={
+  code:Number(c.weather_code)||0, cloudCover:Number(c.cloud_cover)||0,
+  precipitation:Number(c.precipitation)||0,rain:Number(c.rain)||0,
+  showers:Number(c.showers)||0,snowfall:Number(c.snowfall)||0,
+  windSpeed:Number(c.wind_speed_10m)||0,windDirection:Number(c.wind_direction_10m)||0,
+  isDay:day,updatedAt:c.time,source:'Open-Meteo model estimate'
+ };
+ window.smallBakoWeather=weatherFx;
+ window.dispatchEvent(new CustomEvent('small-bako-weather-changed',{detail:weatherFx}));
  signal.textContent='● LIVE DATA';
  signal.classList.remove('offline');
  lastWeather=Date.now();
