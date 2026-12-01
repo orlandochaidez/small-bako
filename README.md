@@ -2,15 +2,16 @@
 
 A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
 
-## Main illustrated map (v0.9)
+## Main illustrated map (v1.0)
 The front page `index.html` displays an original, isometric, illustrated downtown map generated from the repository's `data/downtown.json` OSM snapshot by `illustrated.js`. No image generation API, Google Tiles API, or Google tile-derived artwork is used to produce it.
 
 - Pan by dragging, zoom with scroll/buttons, click the top of buildings for their names, and jump to the mapped Fox Theater.
+- v1.0 adds distinct building styles, storefront awnings and windows, façade trim, rooftop machinery and parapet accents, and special illustrated sign/roof palettes for OSM-mapped **Majestic Fox Theater** (way 59516616) and **Padre Hotel** (way 59480517). These are stylized interpretations, not measured architectural reconstructions.
 - v0.9 adds deterministic decorative palm trees and parked cars along selected streets. These are illustration props and **not** actual surveyed tree or parked-vehicle locations. The same graphics are baked into the tile artwork when the baking workflow runs.
 - **Save illustration** exports the currently visible map as a PNG.
 - Building footprint outlines use OSM geometry; heights are estimated where missing. Colors, roofs, windows, and shadows are original procedural artistic approximations, not photographic survey data.
 - A GitHub Actions workflow now **bakes a 4×4 atlas of 768-pixel PNG tiles** from this same Canvas illustration using a headless Chromium browser. The script is `scripts/bake_tiles.cjs` and the workflow is `.github/workflows/bake-tiles.yml`.
-- Once the workflow commits `tiles/manifest.json` and 16 PNG files, the main viewer automatically uses the pre-rendered tile atlas at normal zoom and seamlessly falls back to the live drawing engine at close zoom or whenever tile assets are unavailable.
+- Once the workflow commits the v2 `tiles/manifest.json` and 16 updated PNG files, the main viewer automatically uses the pre-rendered tile atlas at normal zoom and seamlessly falls back to the live drawing engine at close zoom or whenever tile assets are unavailable.
 - Click **Save illustration** to export a PNG from the browser. GitHub Actions can be manually rerun to regenerate the shared tile atlas after code or OSM edits.
 - These first tiles use one fixed render resolution, not a complete multi-resolution pyramid. Building quality, tiling levels, and better labels remain future work.
 - The previous interactive Three.js miniature remains in `three.html`, and Google photorealistic tiles remain optional at `google-3d.html`.
