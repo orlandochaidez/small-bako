@@ -21,6 +21,8 @@ const {chromium}=require('playwright');
   console.log('Selected real place:',details.replace(/\n/g,' ').slice(0,180));
   await page.locator('#businessClose').click();
 
+  const navLayer=await page.locator('nav').evaluate(el=>Number.parseInt(getComputedStyle(el).zIndex,10));
+  if(navLayer<5)throw Error('Bottom navigation is hidden behind an overlay');
   await page.locator('#aircraftToggle').click();
   if(await page.locator('#aircraftToggle').getAttribute('aria-pressed')!=='false')
    throw Error('Aircraft hide toggle did not update');
