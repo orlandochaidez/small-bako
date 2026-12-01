@@ -2,10 +2,11 @@
 
 A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
 
-## Main illustrated map (v1.2)
+## Main illustrated map (v1.3)
 The front page `index.html` displays an original, isometric, illustrated downtown map generated from the repository's `data/downtown.json` OSM snapshot by `illustrated.js`. No image generation API, Google Tiles API, or Google tile-derived artwork is used to produce it.
 
 - Pan by dragging, zoom with scroll/buttons, click the top of buildings for their names, and jump to the mapped Fox Theater or Padre Hotel.
+- **v1.3:** more hand-drawn decorations, all generated free from our original Canvas code: clipped roof skylights, illustrated solar panels, rooftop hatches, geometric flower murals on select façades, small fictional storefront signs, street lamps and planters near mapped roads. These are artistic additions and not a surveyed inventory, or actual store names. Tile manifest v4 causes the illustration to rebake and avoids reusing old cached tile art.
 - **v1.2:** a separate `labels.js` Canvas overlay shows real named OSM streets from `data/downtown.json`, with collision-avoidance, and badges for selected OSM-mapped landmarks. Toggle with **Hide labels / Show labels**. Labels are rendered dynamically on top of baked tiles so label density stays legible as you pan and zoom. No Google API key required. The map snapshot contains 31 distinct OSM road names; landmark labels only appear for mapped features.
 - **v1.1:** stylized crosswalks at selected OSM road junctions are part of the static artwork. A separate `traffic.js` canvas animates small cars along mapped road segments at runtime, with an on/off button and reduced-motion preference respected. All road markings and cars are decorative simulations, not survey-accurate crosswalk records or live traffic data.
 - v1.0 adds distinct building styles, storefront awnings and windows, façade trim, rooftop machinery and parapet accents, and special illustrated sign/roof palettes for OSM-mapped **Majestic Fox Theater** (way 59516616) and **Padre Hotel** (way 59480517). These are stylized interpretations, not measured architectural reconstructions.
@@ -13,7 +14,7 @@ The front page `index.html` displays an original, isometric, illustrated downtow
 - **Save illustration** exports the currently visible map as a PNG.
 - Building footprint outlines use OSM geometry; heights are estimated where missing. Colors, roofs, windows, and shadows are original procedural artistic approximations, not photographic survey data.
 - A GitHub Actions workflow now **bakes a 4×4 atlas of 768-pixel PNG tiles** from this same Canvas illustration using a headless Chromium browser. The script is `scripts/bake_tiles.cjs` and the workflow is `.github/workflows/bake-tiles.yml`.
-- Once the workflow commits the v3 `tiles/manifest.json` and 16 updated PNG files, the main viewer automatically uses the pre-rendered tile atlas at normal zoom and seamlessly falls back to the live drawing engine at close zoom or whenever tile assets are unavailable.
+- Once the workflow commits the v4 `tiles/manifest.json` and 16 updated PNG files, the main viewer automatically uses the pre-rendered tile atlas at normal zoom and seamlessly falls back to the live drawing engine at close zoom or whenever tile assets are unavailable.
 - Click **Save illustration** to export a PNG from the browser. GitHub Actions can be manually rerun to regenerate the shared tile atlas after code or OSM edits.
 - These first tiles use one fixed render resolution, not a complete multi-resolution pyramid. Building quality, tiling levels, and better labels remain future work.
 - The previous interactive Three.js miniature remains in `three.html`, and Google photorealistic tiles remain optional at `google-3d.html`.
