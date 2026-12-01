@@ -74,13 +74,13 @@ function parkedCar(x,z,angle,variant=0){
  ctx.fillStyle='#6c9299';ctx.fillRect(-w*.36,-len*.18,w*.72,len*.25);
  ctx.restore();
 }
-function streetLife(){
+function streetLife(list){
  // Decorative placements, not a surveyed tree or parking inventory.
  // Stable formulas ensure baked tiles and live render look identical.
  if(view.zoom<.28)return;
  let trees=0,carsDrawn=0;
- for(let k=0;k<roads.length;k++){
-   const r=roads[k];if(['service','pedestrian','living_street'].includes(r.kind))continue;
+ for(const r of list){
+  const k=r._index;if(['service','pedestrian','living_street'].includes(r.kind))continue;
    for(let i=1;i<r.p.length;i++){
      const a=r.p[i-1],b=r.p[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
      if(len<38)continue;
@@ -88,7 +88,9 @@ function streetLife(){
      const steps=Math.min(8,Math.floor(len/35));
      for(let j=1;j<=steps;j++){
        const f=j/(steps+1),x=a.x+dx*f,z=a.z+dz*f;
-       if((k*17+i*11+j)%3===0&&trees<240){
+       const q=screen(x,z);
+     if(q.x<-55||q.x>width+55||q.y<-55||q.y>height+55)continue;
+     if((k*17+i*11+j)%3===0&&trees<240){
          const side=(k+j)%2?1:-1;
          palm(x+nx*side*(r.w/2+5),z+nz*side*(r.w/2+5),k+j);
          trees++;
@@ -124,12 +126,12 @@ function drawPlanter(x,z,seed){
   ctx.beginPath();ctx.ellipse(p.x+Math.cos(a)*2.1*sc,p.y-2.7*sc+Math.sin(a)*1.2*sc,Math.max(1.1,1.7*sc),Math.max(1,1.4*sc),a,0,Math.PI*2);ctx.fill();
  }ctx.restore();
 }
-function streetFurniture(){
+function streetFurniture(list){
  // Procedural street furniture follows the mapped roads but is artistic, not surveyed.
  if(view.zoom<.46)return;
  let lamps=0,planters=0;
- for(let k=0;k<roads.length;k++){
-  const r=roads[k];if(['service','pedestrian','living_street'].includes(r.kind))continue;
+ for(const r of list){
+  const k=r._index;if(['service','pedestrian','living_street'].includes(r.kind))continue;
   for(let i=1;i<r.p.length;i++){
    const a=r.p[i-1],b=r.p[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
    if(length<38)continue;
@@ -445,7 +447,7 @@ function draw(){
  for(const r of nearbyRoads)route(r.p,r.w+3,'#ded9c8');
  if(selectedRoad)route(selectedRoad.p,selectedRoad.w+5,'#f0be55');
  for(const r of nearbyRoads)route(r.p,r.w,r.color);
- if(!fastFrame){streetLife();streetFurniture();}
+ if(!fastFrame){streetLife(nearbyRoads);streetFurniture(nearbyRoads);}
  const pad=Math.max(135,view.zoom*60);
  visibleBuildings=0;
  for(const b of orderedBuildings){
