@@ -406,7 +406,7 @@ function building(b){
  const sideA=b.color,sideB=shade(sideA,-0.15);
  for(let i=0;i<p.length;i++){
    const a=screen(p[i].x,p[i].z),bb=screen(p[(i+1)%p.length].x,p[(i+1)%p.length].z);
-   const depth=(p[i+1].x-p[i].x)+(p[i+1].z-p[i].z);
+   const next=p[(i+1)%p.length];const depth=(next.x-p[i].x)+(next.z-p[i].z);
    ctx.beginPath();ctx.moveTo(a.x,a.y-baseShift);ctx.lineTo(bb.x,bb.y-baseShift);ctx.lineTo(bb.x,bb.y-zShift);ctx.lineTo(a.x,a.y-zShift);ctx.closePath();
    ctx.fillStyle=depth>0?sideA:sideB;ctx.fill();ctx.strokeStyle='#6c736751';ctx.lineWidth=.7;ctx.stroke();
    facadeDetail(a,bb,b,i,zShift);
