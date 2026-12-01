@@ -431,6 +431,10 @@ function southernMapReady(){
  // Do not jump users into empty space before GitHub publishes the larger snapshot.
  return buildings.filter(b=>b.cz>1400).length>=20;
 }
+window.smallBakoFocusPoint=(lat,lon,zoom=1.8)=>{
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+ focusMapPosition(lat,lon,zoom,'📍 Mapped OpenStreetMap location');
+};
 function gotoBrundage(){
  if(!southernMapReady()){
    info.textContent='Brundage area map data is still being updated. Downtown remains available.';
@@ -575,9 +579,13 @@ function endPointer(e){
    if(r)showRoadInfo(r);
    else {selectedRoad=null;info.textContent='No mapped roadway at that spot. Try clicking nearer a street.';info.hidden=false;update();}
   }else{
-   const b=hitTest(e.clientX,e.clientY);
-   if(b)showBuildingInfo(b);
-   else info.hidden=true;
+   const business=window.smallBakoBusinessHitTest?.(e.clientX,e.clientY);
+   if(business){window.smallBakoBusinessShow?.(business);info.hidden=true;}
+   else {
+    const b=hitTest(e.clientX,e.clientY);
+    if(b)showBuildingInfo(b);
+    else info.hidden=true;
+   }
   }
  }
 }
