@@ -62,32 +62,48 @@ def road_samples(geometry):
 def fetch_city_lines():
     results={}
     headers={"User-Agent":"SmallBakoStreetQA/1.0 (https://github.com/orlandochaidez/small-bako)"}
-    # Small spatial slices avoid this server's inconsistent pagination.
-    # Objects are deduplicated by OBJECTID across the overlapping slices.
+    # This older ArcGIS deployment has inconsistent pagination. Ask for IDs
+    # intersecting each small section, then retrieve by objectIds in batches.
+    # This avoids the server's "Pagination is not supported" errors.
     sections=12
     for section in range(sections):
         low=SOUTH+(NORTH-SOUTH)*section/sections-.00008
         high=SOUTH+(NORTH-SOUTH)*(section+1)/sections+.00008
-        count=0
-        for offset in range(0,5000,500):
-            params={
-                "where":"1=1",
-                "geometry":f"{WEST},{low:.7f},{EAST},{high:.7f}",
-                "geometryType":"esriGeometryEnvelope",
-                "spatialRel":"esriSpatialRelIntersects",
-                "inSR":"4326","outSR":"4326",
+        bbox=f"{WEST},{low:.7f},{EAST},{high:.7f}"
+        ids_query={
+            "where":"1=1","geometry":bbox,
+            "geometryType":"esriGeometryEnvelope",
+            "spatialRel":"esriSpatialRelIntersects",
+            "inSR":"4326","returnIdsOnly":"true","f":"json"
+        }
+        req=urllib.request.Request(
+            CITY_URL+"?"+urllib.parse.urlencode(ids_query),headers=headers
+        )
+        with urllib.request.urlopen(req,timeout=48) as response:
+            id_payload=json.load(response)
+        if "error" in id_payload:
+            raise RuntimeError(f"City GIS ID query failed for slice {section+1}: {id_payload['error']}")
+        ids=id_payload.get("objectIds")
+        if not isinstance(ids,list):
+            raise RuntimeError(f"City GIS ID query had no objectIds for slice {section+1}")
+        print(f"City GIS slice {section+1}/{sections}: {len(ids)} road IDs",flush=True)
+        for begin in range(0,len(ids),120):
+            chunk=ids[begin:begin+120]
+            fields={
+                "objectIds":",".join(str(value) for value in chunk),
                 "outFields":"OBJECTID,NAME,PREFIX,SUFFIX,TYPE,CLASS",
-                "returnGeometry":"true",
-                "orderByFields":"OBJECTID","resultOffset":str(offset),
-                "resultRecordCount":"500","f":"json",
+                "returnGeometry":"true","outSR":"4326","f":"json",
             }
-            url=CITY_URL+"?"+urllib.parse.urlencode(params)
-            request=urllib.request.Request(url,headers=headers)
-            with urllib.request.urlopen(request,timeout=48) as response:
+            detail_req=urllib.request.Request(
+                CITY_URL+"?"+urllib.parse.urlencode(fields),headers=headers
+            )
+            with urllib.request.urlopen(detail_req,timeout=48) as response:
                 payload=json.load(response)
-            if "error" in payload:raise RuntimeError("City GIS query returned "+str(payload["error"])[:250])
+            if "error" in payload:
+                raise RuntimeError(f"City GIS road batch failed: {payload['error']}")
             features=payload.get("features")
-            if not isinstance(features,list):raise RuntimeError("City GIS query missing feature list")
+            if not isinstance(features,list):
+                raise RuntimeError("City GIS road ID query missing features")
             for feature in features:
                 a=feature.get("attributes") or {}
                 geom=feature.get("geometry") or {}
@@ -101,10 +117,7 @@ def fetch_city_lines():
                     if len(path)<2:continue
                     clean.append([xy((v[1],v[0])) for v in path if len(v)>=2])
                 if clean:results[obj]={"name":name,"key":canon(name),"paths":clean}
-            count+=len(features)
-            if len(features)<500:break
-        print(f"City GIS slice {section+1}/{sections}: {count} features (duplicates across slices expected)",flush=True)
-        time.sleep(.35)
+        time.sleep(.25)
     if len(results)<100:raise RuntimeError(f"Too few City GIS roads: {len(results)}")
     return results
 
