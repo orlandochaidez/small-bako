@@ -8,6 +8,6 @@
   },
   "scripts": {
     "start": "node index.mjs",
-    "test": "node --test"
+    "test": "NODE_ENV=test node --test"
   }
 }
