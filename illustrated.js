@@ -9,6 +9,8 @@ const palette=['#e8bda1','#e0d6b1','#a9c8be','#edc8b9','#cbd8ac','#e7d8be','#d2b
 const roofs=['#e7dfc8','#d8c5b2','#bfcfca','#e2c9ab','#c5c9bc','#dbd7c2'];
 const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
 let width=0,height=0,pixelRatio=1,roads=[],buildings=[],fox=null,needsDraw=true;
+// Prefer the current vector artwork until its pre-rendered tile atlas is regenerated.
+const USE_BAKED_TILES=false;
 const TILE_SIZE=768, TILE_COLS=4, TILE_ROWS=4, BAKE_ZOOM=2;
 const tileImages=new Map();let tilesAvailable=false;
 const toWorld=p=>({x:(p.lon-origin.lon)*lonScale,z:-(p.lat-origin.lat)*latScale});
@@ -274,6 +276,32 @@ function roofDetail(b){
  }
  ctx.restore();
 }
+// Art-directed details are placed on actual OSM footprints. Decorations such as
+// parking stripes are illustrative, not a verified inventory of individual spaces.
+function roofTypeDetail(b){
+ if(view.zoom<.48)return;
+ const z=view.zoom,c=screen(b.cx,b.cz,b.h);
+ if(b.kind==='parking'){
+   ctx.save();ctx.beginPath();shape(b.points,b.h);ctx.clip();
+   ctx.fillStyle='#9da7a3b8';ctx.fillRect(c.x-160*z,c.y-160*z,320*z,320*z);
+   ctx.strokeStyle='#eee9db';ctx.lineWidth=Math.max(.75,.85*z);
+   const step=Math.max(7,10*z),range=90*z;
+   for(let x=c.x-range;x<c.x+range;x+=step){
+     for(const dy of [-18*z,18*z]){
+       ctx.beginPath();ctx.moveTo(x,c.y+dy);ctx.lineTo(x+4*z,c.y+dy+5*z);ctx.stroke();
+     }
+   }
+   ctx.strokeStyle='#ddd9cd';ctx.lineWidth=Math.max(1.5,2*z);
+   ctx.beginPath();ctx.moveTo(c.x-range,c.y);ctx.lineTo(c.x+range,c.y);ctx.stroke();
+   ctx.restore();
+ }else if(b.kind==='civic'||b.kind==='church'){
+   ctx.save();ctx.beginPath();shape(b.points,b.h);ctx.clip();
+   const scale=Math.max(.8,z);
+   ctx.fillStyle='#f5edda';ctx.strokeStyle='#b7a38c';ctx.lineWidth=Math.max(.7,z);
+   ctx.beginPath();ctx.ellipse(c.x,c.y,5*scale,2.8*scale,-.32,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.restore();
+ }
+}
 function landmarkSign(b){
  if(view.zoom<.42)return;
  const text=b.kind==='landmark'?'FOX THEATER':b.kind==='hotel'?'PADRE HOTEL':null;
@@ -309,6 +337,7 @@ function building(b){
  ctx.beginPath();shape(p,b.h);ctx.fillStyle=b.roof;ctx.fill();ctx.lineWidth=Math.max(.6,view.zoom*.9);ctx.strokeStyle='#5b625773';ctx.stroke();
  roofDetail(b);
  rooftopIllustrations(b);
+ roofTypeDetail(b);
  landmarkSign(b);
 }
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
@@ -428,20 +457,23 @@ async function load(){
      else if(tags.building&&points.length>=4){
        const hRaw=Number.parseFloat(tags.height),floors=Number.parseFloat(tags['building:levels']);
        const hasHeight=Number.isFinite(hRaw)&&hRaw>0||Number.isFinite(floors)&&floors>0;
-       const h=Number.isFinite(hRaw)&&hRaw>0?hRaw:Number.isFinite(floors)&&floors>0?floors*3.2:8+element.id%23;
+       const h=Number.isFinite(hRaw)&&hRaw>0?hRaw:Number.isFinite(floors)&&floors>0?floors*3.2:tags.level&&tags.amenity==='parking'?Number.parseFloat(tags.level)*3.2:8+element.id%23;
        const id=Math.abs(element.id||1),cx=points.reduce((s,p)=>s+p.x,0)/points.length,cz=points.reduce((s,p)=>s+p.z,0)/points.length;
        const kind=id===59516616?'landmark':id===59480517?'hotel':
+         tags.amenity==='parking'||tags.building==='parking'?'parking':
+         tags.building==='church'||tags.amenity==='place_of_worship'?'church':
+         ['courthouse','townhall','fire_station','community_centre'].includes(tags.amenity)||tags.building==='school'?'civic':
          (h>30?'office':tags.shop||tags.amenity||h<=14?'storefront':'commercial');
        const height=kind==='hotel'&&!hasHeight?27:Math.min(90,h);
        const b={points,id,cx,cz,h:height,kind,
-         color:kind==='landmark'?'#cf9579':kind==='hotel'?'#d7b596':palette[id%palette.length],
-         roof:kind==='landmark'?'#bd8c7d':kind==='hotel'?'#cbb9a5':roofs[id%roofs.length],
+         color:kind==='landmark'?'#cf9579':kind==='hotel'?'#d7b596':kind==='parking'?'#b2b7ae':kind==='church'?'#c7ab95':kind==='civic'?'#d1c6b1':palette[id%palette.length],
+         roof:kind==='landmark'?'#bd8c7d':kind==='hotel'?'#cbb9a5':kind==='parking'?'#9da7a3':kind==='church'?'#bda995':kind==='civic'?'#d9cdb5':roofs[id%roofs.length],
          name:tags.name||'Downtown building',estimated:!hasHeight};
        buildings.push(b);if(id===59516616)fox=b;
      }
    }
    if(!buildings.length||!roads.length)throw Error('Geometry incomplete');
-   status.textContent='Illustrated downtown · '+buildings.length+' buildings · '+roads.length+' roads · No AI redraws';
+   status.textContent='Downtown mini map · '+buildings.length+' buildings · '+roads.length+' roads · Detailed vector artwork';
    update();
    window.smallBakoBakeTile=(col,row)=>{
      if(!Number.isInteger(col)||!Number.isInteger(row)||col<0||col>=TILE_COLS||row<0||row>=TILE_ROWS)throw Error('Invalid tile');
@@ -457,7 +489,7 @@ async function load(){
    };
    window.smallBakoTrafficState=()=>({roads,buildings,zoom:view.zoom,project:screen,ready:true});
    window.dispatchEvent(new Event('small-bako-roads-ready'));
-   if(!new URLSearchParams(location.search).has('bake'))loadTiles();
+   if(USE_BAKED_TILES&&!new URLSearchParams(location.search).has('bake'))loadTiles();
  }catch(error){status.textContent='Map unavailable: '+error.message+' · Try reloading';console.error(error);}
 }
 async function loadTiles(){
