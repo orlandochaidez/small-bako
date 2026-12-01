@@ -2,10 +2,11 @@
 
 A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
 
-## Main illustrated map (v0.8)
+## Main illustrated map (v0.9)
 The front page `index.html` displays an original, isometric, illustrated downtown map generated from the repository's `data/downtown.json` OSM snapshot by `illustrated.js`. No image generation API, Google Tiles API, or Google tile-derived artwork is used to produce it.
 
 - Pan by dragging, zoom with scroll/buttons, click the top of buildings for their names, and jump to the mapped Fox Theater.
+- v0.9 adds deterministic decorative palm trees and parked cars along selected streets. These are illustration props and **not** actual surveyed tree or parked-vehicle locations. The same graphics are baked into the tile artwork when the baking workflow runs.
 - **Save illustration** exports the currently visible map as a PNG.
 - Building footprint outlines use OSM geometry; heights are estimated where missing. Colors, roofs, windows, and shadows are original procedural artistic approximations, not photographic survey data.
 - A GitHub Actions workflow now **bakes a 4×4 atlas of 768-pixel PNG tiles** from this same Canvas illustration using a headless Chromium browser. The script is `scripts/bake_tiles.cjs` and the workflow is `.github/workflows/bake-tiles.yml`.
