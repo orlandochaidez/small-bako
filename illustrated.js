@@ -201,7 +201,6 @@ function storefrontSign(a,end,b,edgeIndex,zShift){
  const names=['CAFE','BOOKS','BAKERY','SHOP','MARKET'];
  const text=names[b.id%names.length];
  ctx.save();ctx.fillStyle='#f5e6c8';ctx.strokeStyle='#9c7167';ctx.lineWidth=.8;
- const sw=ctx.measureText(text).width+10*sc;
  ctx.font='bold '+Math.max(7,6*sc)+'px system-ui';
  const tw=Math.max(22*sc,ctx.measureText(text).width+8*sc);
  ctx.fillRect(x-tw/2,y-5*sc,tw,9*sc);ctx.strokeRect(x-tw/2,y-5*sc,tw,9*sc);
@@ -420,7 +419,7 @@ async function loadTiles(){
     const settled=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,index)=>new Promise((resolve,reject)=>{
       const col=index%TILE_COLS,row=Math.floor(index/TILE_COLS),img=new Image();
       img.onload=()=>resolve([col+','+row,img]);img.onerror=()=>reject(Error('Missing tile '+col+'-'+row));
-      img.src='./tiles/'+row+'-'+col+'.png';
+      img.src='./tiles/'+row+'-'+col+'.png?v='+manifest.version;
     })));
     for(const [key,image] of settled)tileImages.set(key,image);
     tilesAvailable=true;
