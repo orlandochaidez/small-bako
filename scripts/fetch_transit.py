@@ -86,11 +86,15 @@ def collect_buses():
                 heading=finite(bus.position.bearing) if bus.position.HasField("bearing") else None
                 speed=finite(bus.position.speed) if bus.position.HasField("speed") else None
                 route=(bus.trip.route_id if bus.HasField("trip") else "")[:30]
+                trip=(bus.trip.trip_id if bus.HasField("trip") else "")[:70]
+                direction=(bus.trip.direction_id if bus.HasField("trip") and bus.trip.HasField("direction_id") else None)
                 ident=(bus.vehicle.id or entity.id or "")[:60]
                 if not ident:continue
                 out.append({
                     "id":agency[:3].upper()+":"+ident,
                     "agency":agency,"route":route,
+                    "trip_id":trip,
+                    "direction_id":direction,
                     "lat":round(lat,6),"lon":round(lon,6),
                     "bearing":round(heading%360,1) if heading is not None else None,
                     "speed_mps":round(speed,2) if speed is not None and 0<=speed<50 else None,
