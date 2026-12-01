@@ -5,7 +5,7 @@
 <title>Small Bako — Downtown Mini Map</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font:14px system-ui,sans-serif;background:#cbded0;color:#203936}
-#labelsLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#trafficLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#map.dragging{cursor:grabbing}
+#labelsLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#weatherFxLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#trafficLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#map.dragging{cursor:grabbing}
 header{position:fixed;z-index:2;top:15px;left:15px;padding:16px 19px;background:#fffaf1ef;border-radius:17px;box-shadow:0 8px 30px #23342e23;max-width:min(380px,calc(100vw - 30px))}
 h1{margin:0;font-size:25px;letter-spacing:-1px}p{margin:5px 0 0;font-size:12px}#status{color:#496e64}
 nav{position:fixed;z-index:2;left:15px;bottom:15px;display:flex;flex-wrap:wrap;gap:7px;max-width:calc(100vw - 30px)}
@@ -35,10 +35,18 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 @media(max-width:800px){#bakoLive{top:auto;right:10px;bottom:125px;width:285px;max-height:calc(100vh - 156px);overflow:auto}}
 @media(max-width:500px){#bakoLive{bottom:120px;right:8px;width:min(280px,calc(100vw - 16px));padding:10px 12px}
 #bakoLive .liveStats{gap:7px}#bakoLive #weatherTemp{font-size:33px}}
+
+.weatherFxControl{margin-top:12px;border-top:1px solid #d4dcd2;padding-top:11px}
+.weatherFxControl>b{font-size:11px;letter-spacing:.03em}
+.weatherFxChoices{display:flex;gap:5px;margin:8px 0 6px}
+.weatherFxChoices button{flex:1;padding:6px 1px;min-width:0;font-size:10px;font-weight:700;border:1px solid #cad8cd;box-shadow:none;border-radius:8px}
+.weatherFxChoices button[aria-pressed="true"]{background:#356b59;color:white;border-color:#356b59}
+#weatherFxNote{display:block;font-size:10px;line-height:1.35;color:#6b7770}
+.weatherFxControl .radarLink{display:inline-block;margin-top:7px;font-size:11px;font-weight:700;color:#27675d}
 </style>
 </head>
 <body>
-<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas>
+<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas>
 <header><h1>🌴 Small Bako</h1><p>Downtown Bakersfield · Detailed illustrated city</p><p id="status">Loading real downtown geometry…</p></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
@@ -60,6 +68,18 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
    <div>Next sun event<strong id="weatherSun">—</strong></div>
    <div style="grid-column:1/-1">Air quality · US AQI<strong id="airQuality">Loading…</strong></div>
   </div>
+
+  <div class="weatherFxControl">
+   <b>☁️ Animated map weather</b>
+   <div class="weatherFxChoices" role="group" aria-label="Animated map weather mode">
+    <button type="button" data-weather-mode="live" aria-pressed="true">Live</button>
+    <button type="button" data-weather-mode="clouds" aria-pressed="false">Clouds</button>
+    <button type="button" data-weather-mode="rain" aria-pressed="false">Rain</button>
+    <button type="button" data-weather-mode="off" aria-pressed="false">Off</button>
+   </div>
+   <small id="weatherFxNote">LIVE · Effects follow Bakersfield weather estimates, not exact cloud locations.</small>
+   <a class="radarLink" href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer">📡 See real precipitation locations on NOAA radar ↗</a>
+  </div>
   <div id="weatherUpdated" role="status" aria-live="polite">Weather data loading…</div>
   <div class="liveSources">Model estimates, not street sensors · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> / <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener noreferrer">CAMS ENSEMBLE</a></div>
  </div>
@@ -77,6 +97,6 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Double-click to zoom · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></aside>
-<script src="./illustrated.js?v=16" defer></script><script src="./traffic.js?v=12" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=2" defer></script>
+<script src="./illustrated.js?v=16" defer></script><script src="./traffic.js?v=12" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=3" defer></script><script src="./weather-effects.js?v=1" defer></script>
 </body>
 </html>
