@@ -10,6 +10,44 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>window.smallBakoTrafficState?.()?.ready===true,{timeout:45000});
   console.log('Map geometry loaded:',await page.locator('#status').innerText());
 
+  // Performance regression: fast pan/zoom keeps OSM coordinates but draws
+  // only visible geometry; a brief idle restores full façade detail.
+  await page.locator('#padre').click();
+  await page.waitForFunction(()=>window.smallBakoRenderStats?.().visibleBuildings>0,{timeout:12000});
+  await page.waitForTimeout(250);
+  const closeView=await page.evaluate(()=>window.smallBakoRenderStats());
+  if(closeView.visibleBuildings>=closeView.buildingsTotal)
+   throw Error('Pan performance: offscreen buildings are not culled');
+  if(closeView.visibleRoads>=closeView.roadsTotal)
+   throw Error('Pan performance: offscreen roads are not culled');
+  if(closeView.dpr>1.51)throw Error('Canvas backing resolution is too expensive on Retina screens');
+  console.log('Visible scene geometry:',closeView.visibleBuildings,'/',closeView.buildingsTotal,
+    'buildings and',closeView.visibleRoads,'/',closeView.roadsTotal,'roads ·',
+    'render',closeView.lastDrawMs,'ms');
+  await page.locator('#home').click();
+  const initialZoom=(await page.evaluate(()=>window.smallBakoRenderStats())).zoom;
+  await page.mouse.move(600,490);
+  for(let i=0;i<12;i++)await page.mouse.wheel(0,2);
+  await page.waitForTimeout(260);
+  const zoomStats=await page.evaluate(()=>window.smallBakoRenderStats());
+  if(!(zoomStats.zoom<initialZoom&&zoomStats.zoom>initialZoom*.85))
+   throw Error('Trackpad wheel moved by a fixed large zoom step: '+zoomStats.zoom+' vs '+initialZoom);
+  if(zoomStats.fastRenderCount<1)
+   throw Error('Expected lightweight fast-interaction frames during wheel scrolling');
+  if(zoomStats.fastFrame)
+   throw Error('Full miniature façade details were not restored after the user stopped scrolling');
+  await page.mouse.move(650,500);
+  await page.mouse.down();
+  await page.mouse.move(710,515,{steps:9});
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const dragStats=await page.evaluate(()=>window.smallBakoRenderStats());
+  if(dragStats.fastFrame||dragStats.lastDrawMs<0)
+   throw Error('Map did not settle from fast-drag preview into full detail');
+  console.log('PASS: Coalesced wheel/pan, visible-only OSM geometry, and detailed idle redraw');
+  await page.locator('#home').click();
+
+
   await page.locator('#businessToggle').click();
   await page.waitForFunction(()=>document.querySelectorAll('#businessList .businessItem').length>0,{timeout:30000});
   const count=await page.locator('#businessCount').innerText();
