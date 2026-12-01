@@ -114,11 +114,12 @@ function draw(){
  }
  if(storefrontStatus){
   const matched=storefrontCards.filter(s=>!!s.building).length;
-  storefrontStatus.textContent=view.zoom<1.45
+  const message=view.zoom<1.45
    ?'Zoom closer (or use Showcase) to see illustrated storefronts'
    :storefrontToggle?.checked
     ?storefrontCards.length+' illustrated signs visible · '+matched+' matched to named OSM buildings'
     :'Storefront artwork hidden · regular location pins remain';
+  if(storefrontStatus.textContent!==message)storefrontStatus.textContent=message;
  }
  // Fall back to floating place-name labels when the miniature artwork is off.
  if(view.zoom>=2.35&&!storefrontToggle?.checked){
@@ -269,7 +270,7 @@ async function load(){
  if(loading)return;
  loading=true;count.textContent='Loading mapped places…';
  try{
-  const response=await fetch('./data/businesses.json',{cache:'no-store'});
+  const response=await fetch('./data/businesses.json',{cache:'default'});
   if(!response.ok)throw Error('Business dataset HTTP '+response.status);
   const raw=await response.json();
   if(!Array.isArray(raw.places))throw Error('Unexpected map places format');
