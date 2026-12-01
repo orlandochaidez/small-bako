@@ -120,6 +120,17 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 .businessSave{font-size:11px;padding:6px 9px;box-shadow:none}
 .businessNote{font-size:10px;color:#738075;margin:8px 0 0}
 @media(max-width:800px){#businessPanel{right:8px;top:132px;bottom:auto;max-height:40vh;width:280px}}
+/* Fixed geographic north for our non-rotating isometric map. */
+#compassWidget{position:fixed;z-index:5;left:15px;top:49%;transform:translateY(-50%);display:flex;align-items:center;gap:9px}
+#compassRose{display:flex;flex-direction:column;align-items:center;gap:0;width:94px;min-height:109px;padding:4px 5px 7px;border:1px solid #c8d8ca;border-radius:20px;background:#fffaf1ee;color:#264d41;box-shadow:0 9px 27px #1d423528;backdrop-filter:blur(9px);touch-action:manipulation}
+#compassRose:hover{background:#fffdf6}
+#compassRose svg{display:block;width:79px;height:79px;overflow:visible}
+#compassRose .compassCaption{font:800 10px system-ui;letter-spacing:.09em;white-space:nowrap}
+#compassNeedle{transform:rotate(60deg);transform-origin:50% 50%;transition:transform .15s ease-out}
+#compassTip{max-width:190px;padding:10px 12px;border-radius:11px;border:1px solid #c8d8ca;background:#fffaf1f5;box-shadow:0 8px 23px #213e302a;font-size:11px;line-height:1.55;color:#2b5146}
+#compassTip[hidden]{display:none}
+@media(max-width:650px){#compassWidget{left:8px;top:48%}#compassRose{width:76px;min-height:92px;padding:2px 3px 5px;border-radius:15px}#compassRose svg{width:66px;height:66px}#compassRose .compassCaption{font-size:9px}#compassTip{max-width:min(155px,calc(100vw - 106px))}}
+@media(max-height:570px){#compassWidget{top:49%}}
 </style>
 </head>
 <body>
@@ -224,6 +235,28 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
   <div id="businessDetail" hidden></div>
   <p class="businessNote">Business names and points: OpenStreetMap + Overture. Mini storefronts, awnings and signs are ORIGINAL illustrations, not real photos, logos, building occupancy claims or storefront surveys. Only exact OSM way/name matches get building-linked cards. Listings can be outdated.</p>
 </section>
+<div id="compassWidget" aria-label="Small Bako map orientation">
+ <button id="compassRose" type="button" aria-label="Map compass: see true north direction" aria-expanded="false" aria-controls="compassTip" title="True north on this fixed isometric map. Click for directions.">
+  <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+   <circle cx="50" cy="50" r="46" fill="#f2f3e7" stroke="#b6cdbd" stroke-width="2"/>
+   <circle cx="50" cy="50" r="29" fill="none" stroke="#d0dbcb" stroke-width="1.4"/>
+   <path d="M50 13V18M50 82V87M13 50H18M82 50H87" stroke="#74998a" stroke-width="1.6" stroke-linecap="round"/>
+   <g id="compassNeedle">
+    <path d="M50 19L56 50L50 46L44 50Z" fill="#d96b52" stroke="#955042" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M50 81L44 50L50 54L56 50Z" fill="#5a8c83" stroke="#3a6c60" stroke-width="1" stroke-linejoin="round"/>
+   </g>
+   <circle cx="50" cy="50" r="3.5" fill="#fffaf1" stroke="#425e53" stroke-width="1.5"/>
+   <g fill="#365a50" font-size="12" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800">
+    <text x="80" y="30" fill="#bd4f40">N</text>
+    <text x="82" y="77">E</text>
+    <text x="20" y="77">S</text>
+    <text x="18" y="30">W</text>
+   </g>
+  </svg>
+  <span class="compassCaption">TRUE NORTH</span>
+ </button>
+ <div id="compassTip" role="note" hidden><strong>🧭 North ↗</strong><div>The map is fixed in an isometric view: north points toward the upper right. The compass is map-based, not your phone's heading sensor.</div></div>
+</div>
 <div id="info" hidden></div>
 <nav>
 <button id="fox">🎭 Fox Theater</button>
@@ -244,6 +277,6 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=30" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=5" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./compass.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=30" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=5" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
