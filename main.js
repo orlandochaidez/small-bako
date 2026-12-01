@@ -96,7 +96,7 @@ function architecturalDetails(points,h,id){
   const edge=edges.reduce((best,e)=>e.len>best.len?e:best,edges[0]);
   const {a,b,len}=edge;
   const dx=(b.x-a.x)/len,dz=(b.y-a.y)/len,normalX=-dz,normalZ=dx;
-  const angle=Math.atan2(dx,dz);
+  const angle=Math.atan2(-dz,dx);
   const mx=(a.x+b.x)/2,mz=(a.y+b.y)/2;
   if(id%5===0&&len>13&&h>=8){
     // Low-rise storefront entrance, glazed ground-level windows, and a warm awning.
@@ -178,7 +178,7 @@ function windows(points,h,id){
   const normalX=-dz,normalZ=dx;
   for(let floor=1;floor<=floors;floor++)for(let k=1;k<=count;k++){
     const t=k/(count+1),x=a.x+(b.x-a.x)*t,z=a.y+(b.y-a.y)*t;
-    instanceMatrix(windowMatrices,x+normalX*.22,floor*3.6,z+normalZ*.22,2.2,1.9,.18,Math.atan2(dx,dz));
+    instanceMatrix(windowMatrices,x+normalX*.22,floor*3.6,z+normalZ*.22,2.2,1.9,.18,Math.atan2(-dz,dx));
   }
 }
 function tree(x,z){const stem=new T.Mesh(new T.CylinderGeometry(.45,.65,3,5),mat('#927756'));stem.position.set(x,1.5,z);const top=new T.Mesh(new T.IcosahedronGeometry(3.4,0),mat('#5a9f72'));top.position.set(x,5,z);world.add(stem,top)}
