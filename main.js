@@ -7,9 +7,9 @@ const ctl=new OrbitControls(camera,renderer.domElement);ctl.target.set(0,0,0);ct
 scene.add(new T.HemisphereLight(0xfff7e8,0x8eaf9d,2.1));const sun=new T.DirectionalLight(0xffedcc,2.4);sun.position.set(-250,450,180);scene.add(sun);
 const ground=new T.Mesh(new T.PlaneGeometry(2200,2200),new T.MeshLambertMaterial({color:0xc5d8ae}));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
 const world=new T.Group(),traffic=new T.Group();scene.add(world,traffic);
+const mat=c=>new T.MeshLambertMaterial({color:c,side:T.DoubleSide});
 const colors=['#e9b28c','#e9d4a6','#b4cfcc','#e5c3b5','#c4d7ad','#f2dcb9','#d5b4a1','#f0d7a4'];
 const asphalt=mat('#68777c'),sidewalk=mat('#e2d5bd'),lanePaint=mat('#f6e5bb'),roofPalette=['#dfd5bd','#c8b8a6','#a8b7b1','#d4c5b0'].map(mat);
-const mat=c=>new T.MeshLambertMaterial({color:c,side:T.DoubleSide});
 const origin=[35.3741,-119.0192],latScale=111132,lonScale=111320*Math.cos(origin[0]*Math.PI/180);
 const pt=g=>new T.Vector2((g.lon-origin[1])*lonScale,-(g.lat-origin[0])*latScale);
 let roads=[],cars=[];
