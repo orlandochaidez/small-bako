@@ -46,6 +46,20 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
 
+## Buses, trains and planes — observed positions vs miniature movement
+
+The illustrated front page now has separate 🚌 Buses, 🚆 Trains and ✈️ Aircraft switches. These overlays work alongside panning, zooming, weather, businesses and the existing illustrated miniature. They are not for navigation or actual arrival information.
+
+**Observed aircraft:** the original adsb.lol/adsb.fi community receiver snapshots (ODbL) are refreshed by the aircraft-feed branch about every five minutes; symbols require recent georeferenced observations and can disappear when no aircraft are reported.
+
+**Observed buses:** scripts/fetch_transit.py reads the published GTFS-Realtime vehicle positions from [Golden Empire Transit](https://get.connexionz.net/rtt/public/utility/gtfsrealtime.aspx/vehicleposition) and attempts the [Kern Transit](https://api.goswift.ly/real-time/kern-transit/gtfs-rt-vehicle-positions) feed. The Kern Transit feed may require credentials (HTTP 401); no Kern locations are invented if unavailable. Only recently observed vehicle positions are shown.
+
+**Observed trains:** the unofficial community project [Amtraker](https://amtraker.com) supplies reported Amtrak train positions (ODC-By 1.0). This is not an official Amtrak developer data service or a guarantee all trains are tracked. The train observations are never extrapolated into fictional future positions.
+
+**Scene animation:** Original miniature buses move on actual OSM street centerlines and illustrated model trains move along actual [OSM](https://www.openstreetmap.org/copyright) mapped railway tracks. The independent 🎨 Show/Hide model motion switch controls these. They are artistic simulations — NOT the observed GET routes, actual active train services, live schedules, traffic congestion, or GPS fixes. The scripts/fetch_rails.py extractor publishes data/railways.json before model trains can animate.
+
+**Outage and freshness:** .github/workflows/transit-refresh.yml publishes compact observations to the transit-feed branch every ~5 minutes, subject to GitHub scheduling delays. Old snapshots expire. If a live feed is unavailable, no observed vehicle is fabricated. The separate miniature animations can still run over real map geometry. Integration tests run from .github/workflows/test-live-map.yml.
+
 ## Illustrated real-name storefronts (new)
   
 The **🏬 Mini storefront signs** option inside the Businesses panel paints original tiny awnings, doors, windows, and name placards above georeferenced OSM/Overture point markers at closer zoom. Press **✨ Showcase** to jump to a mapped example (the OSM-mapped Padre Hotel building). Click an illustrated sign to open its real mapped business details, or turn the artwork off to return to ordinary pins and names. Art is drawn at runtime, not baked into the basemap.
