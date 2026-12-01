@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-01T10:28:52.608795+00:00",
+  "generated_at_utc": "2026-12-01T10:29:36.677538+00:00",
   "map_scope": "Downtown Bakersfield through Brundage Lane",
   "snapshot_source": "OpenStreetMap roadway centerlines (not surveyed pavement edges)",
   "total_osm_road_ways": 905,
@@ -20,9 +20,324 @@
   "duplicate_osm_way_ids": [],
   "geometry_review_candidates": [],
   "city_comparison": {
-    "status": "unavailable",
-    "reason": "City GIS ID query failed for slice 6: {'code': 400, 'extendedCode': -2147467261, 'message': 'Unable to complete operation.', 'details': []}",
+    "status": "partial",
+    "coverage": {
+      "sections_total": 12,
+      "sections_successful": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        12
+      ],
+      "sections_failed": [
+        6,
+        11
+      ],
+      "unreadable_city_object_ids": 0
+    },
     "city_gis_source": "https://gis.bakersfieldcity.us/webmaps/rest/services/General/Transportation/MapServer/4",
-    "disclaimer": "No official verification took place. Map remains OSM-only."
+    "official_features_read": 483,
+    "named_public_osm_ways_checked": 270,
+    "ways_with_2_or_more_matching_name_points_within_22m": 238,
+    "potential_name_differences": 11,
+    "possible_geometry_discrepancies": 7,
+    "partial_matches": 14,
+    "review_candidates": [
+      {
+        "osm_way_id": 10431870,
+        "osm_name": "13th Street",
+        "city_nearby_name": null,
+        "kind": "residential",
+        "issue": "no city road centerline nearby (review)",
+        "approximate_lat": 35.369453,
+        "approximate_lon": -119.010909
+      },
+      {
+        "osm_way_id": 10431874,
+        "osm_name": "13th Street",
+        "city_nearby_name": null,
+        "kind": "residential",
+        "issue": "no city road centerline nearby (review)",
+        "approximate_lat": 35.369379,
+        "approximate_lon": -119.012354
+      },
+      {
+        "osm_way_id": 92236321,
+        "osm_name": "16th Street",
+        "city_nearby_name": null,
+        "kind": "unclassified",
+        "issue": "no city road centerline nearby (review)",
+        "approximate_lat": 35.371843,
+        "approximate_lon": -119.011828
+      },
+      {
+        "osm_way_id": 181690992,
+        "osm_name": "California Avenue",
+        "city_nearby_name": null,
+        "kind": "primary",
+        "issue": "no city road centerline nearby (review)",
+        "approximate_lat": 35.368502,
+        "approximate_lon": -119.007349
+      },
+      {
+        "osm_way_id": 1023538400,
+        "osm_name": "California Avenue",
+        "city_nearby_name": null,
+        "kind": "primary",
+        "issue": "no city road centerline nearby (review)",
+        "approximate_lat": 35.368369,
+        "approximate_lon": -119.007445
+      },
+      {
+        "osm_way_id": 181690989,
+        "osm_name": "O Street",
+        "city_nearby_name": null,
+        "kind": "residential",
+        "issue": "no city road centerline nearby (review)",
+        "approximate_lat": 35.369486,
+        "approximate_lon": -119.012999
+      },
+      {
+        "osm_way_id": 10414362,
+        "osm_name": "Park Way",
+        "city_nearby_name": null,
+        "kind": "residential",
+        "issue": "no city road centerline nearby (review)",
+        "approximate_lat": 35.367636,
+        "approximate_lon": -119.032095
+      },
+      {
+        "osm_way_id": 10437148,
+        "osm_name": "16th Street",
+        "city_nearby_name": "16TH ST",
+        "kind": "unclassified",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.372382,
+        "approximate_lon": -119.029971
+      },
+      {
+        "osm_way_id": 10408877,
+        "osm_name": "1st Street",
+        "city_nearby_name": "1ST ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.355115,
+        "approximate_lon": -119.027464
+      },
+      {
+        "osm_way_id": 10435029,
+        "osm_name": "20th Street",
+        "city_nearby_name": "20TH ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.377234,
+        "approximate_lon": -119.030746
+      },
+      {
+        "osm_way_id": 613974315,
+        "osm_name": "22nd Street",
+        "city_nearby_name": "22ND ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.379135,
+        "approximate_lon": -119.029903
+      },
+      {
+        "osm_way_id": 10429895,
+        "osm_name": "Bank Street",
+        "city_nearby_name": "BANK ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.357982,
+        "approximate_lon": -119.030105
+      },
+      {
+        "osm_way_id": 1391510250,
+        "osm_name": "Brundage Lane",
+        "city_nearby_name": "BRUNDAGE LN",
+        "kind": "secondary",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.353988,
+        "approximate_lon": -119.027467
+      },
+      {
+        "osm_way_id": 10418203,
+        "osm_name": "Buena Vista Street",
+        "city_nearby_name": "BUENA VISTA ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.359882,
+        "approximate_lon": -119.029252
+      },
+      {
+        "osm_way_id": 1343344297,
+        "osm_name": "California Avenue",
+        "city_nearby_name": "CALIFORNIA AVE",
+        "kind": "primary",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.368589,
+        "approximate_lon": -119.027416
+      },
+      {
+        "osm_way_id": 1368959345,
+        "osm_name": "California Avenue",
+        "city_nearby_name": "CALIFORNIA AVE",
+        "kind": "primary",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.368453,
+        "approximate_lon": -119.027412
+      },
+      {
+        "osm_way_id": 1453678527,
+        "osm_name": "G Street",
+        "city_nearby_name": "G ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.369441,
+        "approximate_lon": -119.022071
+      },
+      {
+        "osm_way_id": 1453678528,
+        "osm_name": "G Street",
+        "city_nearby_name": "G ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.369535,
+        "approximate_lon": -119.022122
+      },
+      {
+        "osm_way_id": 156753896,
+        "osm_name": "P Street",
+        "city_nearby_name": "14TH ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.370643,
+        "approximate_lon": -119.011864
+      },
+      {
+        "osm_way_id": 10401404,
+        "osm_name": "Palm Street",
+        "city_nearby_name": "PALM ST",
+        "kind": "tertiary",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.361356,
+        "approximate_lon": -119.029223
+      },
+      {
+        "osm_way_id": 10415716,
+        "osm_name": "Verde Street",
+        "city_nearby_name": "VERDE ST",
+        "kind": "residential",
+        "issue": "partial geometry/name match (review)",
+        "approximate_lat": 35.356067,
+        "approximate_lon": -119.027459
+      },
+      {
+        "osm_way_id": 10444692,
+        "osm_name": "Maple Street",
+        "city_nearby_name": "MAPLE AVE",
+        "kind": "residential",
+        "issue": "possible name difference",
+        "approximate_lat": 35.365867,
+        "approximate_lon": -119.023347
+      },
+      {
+        "osm_way_id": 393657426,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.37811,
+        "approximate_lon": -119.015265
+      },
+      {
+        "osm_way_id": 393657427,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378129,
+        "approximate_lon": -119.018823
+      },
+      {
+        "osm_way_id": 613208354,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378111,
+        "approximate_lon": -119.011201
+      },
+      {
+        "osm_way_id": 613208638,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378136,
+        "approximate_lon": -119.019321
+      },
+      {
+        "osm_way_id": 614148231,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378159,
+        "approximate_lon": -119.022926
+      },
+      {
+        "osm_way_id": 614148232,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378154,
+        "approximate_lon": -119.021359
+      },
+      {
+        "osm_way_id": 776077927,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378168,
+        "approximate_lon": -119.025565
+      },
+      {
+        "osm_way_id": 794589312,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378162,
+        "approximate_lon": -119.02382
+      },
+      {
+        "osm_way_id": 1474359008,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378145,
+        "approximate_lon": -119.019892
+      },
+      {
+        "osm_way_id": 1573342063,
+        "osm_name": "West 21st Street",
+        "city_nearby_name": "21ST ST",
+        "kind": "tertiary",
+        "issue": "possible name difference",
+        "approximate_lat": 35.378145,
+        "approximate_lon": -119.020203
+      }
+    ],
+    "disclaimer": "Screening only; roads outside successful city GIS sections were excluded. City centerlines may have offsets, segmentation and naming differences. Listed ways are NOT confirmed errors."
   }
 }
