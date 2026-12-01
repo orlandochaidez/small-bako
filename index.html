@@ -205,10 +205,20 @@ header{width:min(380px,calc(100vw - 30px))}
 #searchPin[hidden]{display:none}
 header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-reserve,95px) - 28px);overflow:auto}
 @media(max-width:650px){#searchResults{max-height:min(24dvh,180px)}}
+/* Lightweight transparent live property boundaries and GTFS route lines. */
+#propertyLayer,#getRoutesLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#getRoutesLayer{z-index:2}
+#getRouteControls{display:grid;gap:5px;margin:8px 0;padding:8px;background:#edf5eb;border:1px solid #ccdccc;border-radius:9px}
+#getRouteControls label{font-size:10px;font-weight:800;color:#426658}
+#getRouteSelect{width:100%;font:600 11px system-ui;color:#244e44;min-height:32px;border:1px solid #bfd4c6;border-radius:7px;background:#fffdf3;padding:5px}
+#getRouteStatus{font-size:10px;line-height:1.35;color:#587467}
+#info .explorerFacts{border-top:1px solid #cbdacb;margin-top:8px;padding-top:7px}
+#info .explorerFacts small{display:block;color:#64796d;line-height:1.45}
+#info .explorerFacts a{display:block;margin-top:6px;font-weight:650}
 </style>
 </head>
 <body>
-<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="streetDetailLayer" aria-hidden="true"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="lightingLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
+<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="propertyLayer" aria-hidden="true"></canvas><canvas id="getRoutesLayer" aria-hidden="true"></canvas><canvas id="streetDetailLayer" aria-hidden="true"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="lightingLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
 <header><div class="masthead"><h1>🌴 Small Bako</h1>
 <div id="compassWidget" aria-label="Small Bako map orientation">
  <button id="compassRose" type="button" aria-label="Map compass: see true north direction" aria-expanded="false" aria-controls="compassTip" title="True north on this fixed isometric map. Click for directions.">
@@ -308,6 +318,7 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
       <button type="button" id="stopTour" title="Jump to an official Downtown Transit Center platform">📍 Downtown hub</button>
     </div>
     <div id="stopsCount">Loading GET stop and route map…</div>
+<div id="getRouteControls"><label for="getRouteSelect">Published GET route</label><select id="getRouteSelect" aria-label="Filter official GET bus route lines"><option value="all">All mapped GET routes</option></select><small id="getRouteStatus" role="status">Turn on GET routes to see agency line geometry.</small></div>
     <div id="stopDetail" hidden aria-live="polite"></div>
     <p id="amtrakNearby">🚉 <a href="https://www.amtrak.com/stations/bfd.html" target="_blank" rel="noopener noreferrer">Bakersfield Amtrak (BFD)</a> · 601 Truxtun Ave — east of this miniature's current map edge. No false pin.</p>
     <div id="transportList" aria-label="Last reported positions of nearby vehicles"></div>
@@ -350,6 +361,8 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
 <button id="brundage" title="Jump to Brundage Lane &amp; South Chester Avenue">↧ Brundage Ln</button>
 <button id="wholeArea" title="Show Downtown through Brundage Lane">🗺️ Full Area</button>
 <button id="streetCheck" type="button" aria-pressed="false" title="Click mapped roads to inspect real OSM names and road types">🛣️ Street Check</button>
+<button id="propertyExplorerToggle" type="button" aria-pressed="false" title="Show genuine city-mapped parcel outlines linked to Kern APNs, no owner identities">🏠 Property Explorer</button>
+<button id="getRoutesToggle" type="button" aria-pressed="false" title="Show published GET scheduled route shapes, not live vehicle positions">🚌 GET routes</button>
 <button id="streetDetailToggle" type="button" aria-pressed="true" title="Show only mapped OSM crossings, signals, walkways, trees, entrances and surface parking; miniature symbols are illustrative">🚦 Hide street details</button>
 <button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">＋</button><button id="zoomOut" aria-label="Zoom out" title="Zoom out (-)">－</button>
 <button id="trafficToggle" aria-pressed="true">🚗 Hide moving cars</button>
@@ -364,6 +377,6 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./ui-layout.js?v=1" defer></script><script src="./search.js?v=1" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./ui-layout.js?v=1" defer></script><script src="./property-explorer.js?v=1" defer></script><script src="./get-routes.js?v=1" defer></script><script src="./search.js?v=1" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
