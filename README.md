@@ -7,6 +7,15 @@ Visit `google-3d.html` (or click **Google 3D** in the miniature app) to enter yo
 
 Enable Map Tiles API and billing in your Google Cloud project, restrict the key to the Map Tiles API and appropriate website HTTP referrers such as `https://orlandochaidez.github.io/*`, and configure usage quotas/budget alerts. Budget alerts are not hard spending caps. This optional viewer does not replace the OSM miniature app, which still runs without a key.
 
+## Google 3D world editor
+The optional `google-3d.html` viewer includes a basic world editor. After Google's live 3D tiles load:
+1. Enter a name, choose an object type (landmark, tree marker, note, or placeholder building), and click **Place on map**.
+2. Click visible 3D surfaces to place georeferenced objects. Use the object list to zoom to or remove objects.
+3. Edits auto-save to this browser's localStorage. **Export world JSON** for a backup.
+4. To publish a shared world, replace the repository's `world/world.json` with the exported JSON and commit it. Other visitors without local edits load that shared version.
+
+The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
+
 ## Run locally
 Run `python3 -m http.server 8000` in this directory, then visit http://localhost:8000.
 
