@@ -16,6 +16,18 @@ const zoneClock=new Intl.DateTimeFormat('en-US',{
  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+// Pre-render one tiny streetlight glow rather than making dozens of gradients
+// during every pan/zoom. Decorative lamps still follow mapped road points.
+const glowSprite=document.createElement('canvas');
+glowSprite.width=64;glowSprite.height=64;
+const glowContext=glowSprite.getContext('2d');
+if(glowContext){
+ const glow=glowContext.createRadialGradient(32,32,1,32,32,32);
+ glow.addColorStop(0,'rgba(255,230,151,.40)');
+ glow.addColorStop(.36,'rgba(255,197,119,.13)');
+ glow.addColorStop(1,'rgba(255,171,94,0)');
+ glowContext.fillStyle=glow;glowContext.fillRect(0,0,64,64);
+}
 const modes=['auto','day','sunset','night'];
 let mode='auto',w=innerWidth,h=innerHeight,dpr=1;
 let pending=false,lamps=[],current={night:0,dusk:0,source:'clock estimate',time:''};
@@ -100,17 +112,18 @@ function draw(){
    const q=state.project(p.x,p.z,0);
    if(!q||q.x<-40||q.x>w+40||q.y<-40||q.y>h+40)continue;
    drawn++;
-   const radius=clamp(10+state.zoom*8,10,26),intensity=current.night;
-   const glow=ctx.createRadialGradient(q.x,q.y,1,q.x,q.y,radius);
-   glow.addColorStop(0,'rgba(255,230,151,'+(intensity*.40).toFixed(2)+')');
-   glow.addColorStop(.36,'rgba(255,197,119,'+(intensity*.13).toFixed(2)+')');
-   glow.addColorStop(1,'rgba(255,171,94,0)');
-   ctx.fillStyle=glow;ctx.fillRect(q.x-radius,q.y-radius,radius*2,radius*2);
+   const radius=clamp(10+state.zoom*8,10,26);
+   if(glowContext){
+    ctx.globalAlpha=current.night;
+    ctx.drawImage(glowSprite,q.x-radius,q.y-radius,radius*2,radius*2);
+   }
   }
+  ctx.globalAlpha=1;
  }
  const label=mode==='auto'?'Auto':'Preview '+mode[0].toUpperCase()+mode.slice(1);
- if(note)note.textContent=label+' · Bakersfield '+base.time+
+ const description=label+' · Bakersfield '+base.time+
   (mode==='auto'?' · '+base.source:' · creative preview, not current conditions');
+ if(note&&note.textContent!==description)note.textContent=description;
 }
 function schedule(){
  if(pending)return;pending=true;requestAnimationFrame(draw);
