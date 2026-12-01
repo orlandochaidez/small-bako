@@ -102,7 +102,8 @@ def fetch_city_lines():
                 if 'error' in payload:
                     raise RuntimeError(repr(payload.get('error')))
                 features=payload.get("features")
-                if not isinstance(features,list):raise RuntimeError("Missing feature list")
+                if not isinstance(features,list):
+                    raise ValueError('Missing GIS feature list')
             except Exception as exc:
                 if len(chunk)>1:
                     middle=len(chunk)//2
