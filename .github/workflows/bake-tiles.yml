@@ -30,6 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: main
           persist-credentials: true
           ref: main
       - uses: actions/setup-node@v6
@@ -75,6 +76,9 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch origin main
             git rebase origin/main
+            # Never publish artwork from an older map snapshot after a new
+            # city GIS import or OSM refresh lands during rendering.
+            node scripts/test_tile_artifacts.cjs
             if git push origin HEAD:main; then
               echo "Validated WebP atlas published."
               exit 0
