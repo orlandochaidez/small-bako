@@ -1,6 +1,6 @@
-/* Small Bako real named businesses and places.
- * Data: OpenStreetMap contributors (ODbL). Names/locations may be outdated.
- * Not an advertisement and not a claim of current business operation.
+/* Small Bako map places: credited OSM + Overture records, not verified active shops.
+ * The current illustrated geography is Downtown to Brundage Lane.
+ * All visible pins use mapped point coordinates; decorative storefronts are separate.
  */
 (()=>{
 'use strict';
@@ -17,140 +17,224 @@ const list=document.getElementById('businessList');
 const detail=document.getElementById('businessDetail');
 const count=document.getElementById('businessCount');
 const close=document.getElementById('businessClose');
-const categories={food:['🍽️','#cd7754'],shops:['🛍️','#806da8'],services:['🔧','#517a9e'],lodging:['🏨','#99704f'],culture:['🎭','#a2658e'],civic:['🏛️','#759075']};
+const favoriteOnly=document.getElementById('businessFavorites');
+const exportButton=document.getElementById('businessExport');
+const categories={
+ food:['🍽️','#ba6b4f'],shops:['🛍️','#826ca5'],services:['🔧','#547ea1'],
+ lodging:['🏨','#986d44'],culture:['🎭','#99648c'],civic:['🏛️','#688c70']
+};
 const area={lat:35.3741,lon:-119.0192};
 const lonScale=111320*Math.cos(area.lat*Math.PI/180),latScale=111132;
-let enabled=false,places=[],selected=null,screenPins=[],w=0,h=0,dpr=1;
-let queued=false;
+let enabled=false,loading=false,places=[],selected=null,screenPins=[],w=0,h=0,dpr=1,queued=false;
+let lastListKey='',metadata=null;
+const saved=new Set();
+try{for(const id of JSON.parse(localStorage.getItem('small-bako-saved-places')||'[]'))if(typeof id==='string')saved.add(id);}catch{}
+const placeId=p=>p.source==='overture'?'ov:'+p.overture_id:'osm:'+p.osm_type+'/'+p.osm_id;
+const safeUrl=u=>typeof u==='string'&&/^https?:\/\/[^/\s]+\.[^/\s]+/i.test(u)?u:'';
+const readable=x=>String(x||'place').replaceAll('_',' ');
+function state(){return window.smallBakoTrafficState?.();}
 function project(p){
- const state=window.smallBakoTrafficState?.();if(!state?.ready)return null;
- return state.project((p.lon-area.lon)*lonScale,-(p.lat-area.lat)*latScale,0);
-}
-function resize(){
- w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
- canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
- canvas.style.width=w+'px';canvas.style.height=h+'px';
- ctx.setTransform(dpr,0,0,dpr,0,0);
- schedule();
+ const view=state();if(!view?.ready)return null;
+ return view.project((p.lon-area.lon)*lonScale,-(p.lat-area.lat)*latScale,0);
 }
 function schedule(){
  if(queued)return;queued=true;
  requestAnimationFrame(()=>{queued=false;draw();});
 }
+function resize(){
+ w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);schedule();
+}
+function filtered(){
+ const query=search.value.trim().toLocaleLowerCase();
+ return places.filter(p=>(filter.value==='all'||p.category===filter.value)
+  &&(!favoriteOnly?.checked||saved.has(placeId(p)))
+  &&(!query||[p.name,p.address,p.type].some(value=>String(value||'').toLocaleLowerCase().includes(query))));
+}
+function drawPin(x,y,radius,color,label,active=false){
+ ctx.save();
+ ctx.shadowBlur=active?9:3;ctx.shadowColor='#21453666';
+ ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+ ctx.fillStyle=active?'#ffdc85':'#fff9ed';ctx.fill();
+ ctx.strokeStyle=color;ctx.lineWidth=active?2.5:1.5;ctx.stroke();
+ ctx.shadowBlur=0;
+ ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold '+(label.length>2?10:Math.max(11,radius*.93))+'px system-ui';
+ ctx.fillText(label,x,y+.3);
+ ctx.restore();
+}
 function draw(){
  ctx.clearRect(0,0,w,h);screenPins=[];
- if(!enabled||!window.smallBakoTrafficState?.()?.ready)return;
- const z=window.smallBakoTrafficState().zoom;
- if(z<.48)return;
- // Avoid flooding the whole map with business pins when zoomed out.
- const radius=Math.max(4,Math.min(8,3.5*z+2));
- const visible=places.filter(p=>(!filter.value||filter.value==='all'||p.category===filter.value));
- for(const p of visible){
-  const pos=project(p);if(!pos||pos.x<-20||pos.x>w+20||pos.y<-20||pos.y>h+20)continue;
-  const [icon,color]=categories[p.category]||categories.services;
-  ctx.save();ctx.shadowColor='#21453655';ctx.shadowBlur=p===selected?8:3;
-  ctx.beginPath();ctx.arc(pos.x,pos.y-radius,radius,0,Math.PI*2);
-  ctx.fillStyle=p===selected?'#f7c374':'#fff6e9';ctx.fill();
-  ctx.lineWidth=p===selected?2:1;ctx.strokeStyle=color;ctx.stroke();
-  ctx.shadowBlur=0;
-  if(z>1.5){
-   ctx.font=Math.max(10,Math.min(14,7*z))+'px system-ui';
-   ctx.textAlign='center';ctx.fillText(icon,pos.x,pos.y-radius+3);
-  }else{
-   ctx.fillStyle=color;ctx.beginPath();ctx.arc(pos.x,pos.y-radius,Math.max(2,radius*.45),0,Math.PI*2);ctx.fill();
-  }
-  ctx.restore();
-  screenPins.push({...pos,p,radius});
+ const view=state();
+ if(!enabled||!view?.ready||view.zoom<.3)return;
+ // Project only the filtered records; cap visual density with screen-space clusters.
+ const raw=[];
+ for(const p of filtered()){
+  const pos=project(p);
+  if(!pos||pos.x<-32||pos.x>w+32||pos.y<-32||pos.y>h+32)continue;
+  raw.push({p,x:pos.x,y:pos.y});
+ }
+ const gridSize=view.zoom<1.35?54:view.zoom<2.1?38:0;
+ const cells=new Map();
+ for(const item of raw){
+  const k=gridSize?Math.floor(item.x/gridSize)+','+Math.floor(item.y/gridSize):placeId(item.p);
+  if(!cells.has(k))cells.set(k,[]);
+  cells.get(k).push(item);
+ }
+ for(const group of cells.values()){
+  const head=group[0],isCluster=group.length>1;
+  const x=group.reduce((a,b)=>a+b.x,0)/group.length;
+  const y=group.reduce((a,b)=>a+b.y,0)/group.length;
+  const active=!isCluster&&selected&&placeId(head.p)===placeId(selected);
+  const radius=isCluster?14:Math.max(6,Math.min(12,5+view.zoom*2));
+  const color=isCluster?'#335f64':(categories[head.p.category]||categories.services)[1];
+  const label=isCluster?String(group.length):(view.zoom>1.35?(categories[head.p.category]||categories.services)[0]:'•');
+  drawPin(x,y-radius,radius,color,label,active);
+  screenPins.push({x,y:y-radius,radius,place:isCluster?
+   {__cluster:true,lat:group.reduce((a,b)=>a+b.p.lat,0)/group.length,
+    lon:group.reduce((a,b)=>a+b.p.lon,0)/group.length,count:group.length}:head.p});
  }
 }
+function addLink(container,title,url){
+ if(!url)return;
+ const a=document.createElement('a');
+ a.href=url;a.textContent=title;a.target='_blank';a.rel='noopener noreferrer';
+ container.append(a);
+}
 function show(p,center=false){
- selected=p;
- detail.replaceChildren();
+ if(p?.__cluster){
+  window.smallBakoFocusPoint?.(p.lat,p.lon,Math.min(3.5,Math.max(1.8,(state()?.zoom||1)*1.7)));
+  return;
+ }
+ if(!p)return;
+ if(!enabled)setOpen(true);
+ selected=p;detail.replaceChildren();
  const title=document.createElement('strong');title.textContent=p.name;
- const descriptor=document.createElement('p');
- descriptor.textContent=p.type.replaceAll('_',' ')+' · '+(p.address||'Address not mapped');
- descriptor.style.margin='6px 0';
- const source=document.createElement('a');
- source.href='https://www.openstreetmap.org/'+p.osm_type+'/'+p.osm_id;
- source.target='_blank';source.rel='noopener noreferrer';
- source.textContent='View actual mapped place ↗';
+ const desc=document.createElement('p');
+ desc.textContent=readable(p.type)+' · '+(p.address||'Street address not mapped');
+ desc.style.margin='7px 0';
+ const actions=document.createElement('div');actions.className='businessLinks';
+ const coords=p.lat.toFixed(6)+','+p.lon.toFixed(6);
+ addLink(actions,'📍 Directions','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(coords));
+ addLink(actions,'🌐 Website',safeUrl(p.website));
+ if(p.phone&&/^[+0-9() .-]{7,30}$/.test(p.phone)){
+  const a=document.createElement('a');a.href='tel:'+p.phone.replace(/[^+0-9]/g,'');
+  a.textContent='📞 Call';actions.append(a);
+ }
+ if(p.osm_type&&Number.isFinite(Number(p.osm_id))){
+  addLink(actions,'OSM record','https://www.openstreetmap.org/'+p.osm_type+'/'+p.osm_id);
+ }else if(p.source==='overture'){
+  addLink(actions,'Overture source','https://explore.overturemaps.org/');
+ }
+ const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.className='businessSave';
+ const setLabel=()=>{saveBtn.textContent=saved.has(placeId(p))?'★ Saved':'☆ Save place';};
+ setLabel();
+ saveBtn.addEventListener('click',()=>{toggleSaved(p);setLabel();});
  const notice=document.createElement('small');
- notice.textContent=' OpenStreetMap listing, not verified open or operating';
- notice.style.display='block';notice.style.marginTop='7px';
- detail.append(title,descriptor,source,notice);
- detail.hidden=false;
- if(center)window.smallBakoFocusPoint?.(p.lat,p.lon,1.9);
+ notice.textContent=(p.source==='overture'?'Overture Maps':'OpenStreetMap')+' location · Listing not verified open or operating';
+ notice.style.display='block';notice.style.marginTop='8px';
+ detail.append(title,desc,actions,saveBtn,notice);detail.hidden=false;
+ if(center)window.smallBakoFocusPoint?.(p.lat,p.lon,Math.max(1.9,state()?.zoom||1.9));
  schedule();
+}
+function toggleSaved(p){
+ const id=placeId(p);
+ if(saved.has(id))saved.delete(id);else saved.add(id);
+ try{localStorage.setItem('small-bako-saved-places',JSON.stringify([...saved]));}catch{}
+ renderList();schedule();
 }
 function hitTest(x,y){
  if(!enabled)return null;
- let best=null,dist=15;
+ let best=null,distance=18;
  for(const hit of screenPins){
-  const distance=Math.hypot(x-hit.x,y-(hit.y-hit.radius));
-  if(distance<dist){best=hit.p;dist=distance;}
+  const d=Math.hypot(hit.x-x,hit.y-y);
+  if(d<Math.max(distance,hit.radius+4)&&d<distance+5){
+   distance=d;best=hit.place;
+  }
  }
  return best;
 }
 function renderList(){
  list.replaceChildren();
  if(!enabled)return;
- const needle=search.value.toLowerCase().trim();
- const selectedCategory=filter.value;
- const matches=places.filter(p=>(!needle||p.name.toLowerCase().includes(needle)||p.address?.toLowerCase().includes(needle)) &&
-   (selectedCategory==='all'||p.category===selectedCategory));
- count.textContent=matches.length+' real mapped place'+(matches.length===1?'':'s')+' · OSM listings may be outdated';
- const state=window.smallBakoTrafficState?.();
- if(state?.ready){
-  const middle=state.project(0,0);
-  matches.sort((a,b)=>{
-   const pa=project(a),pb=project(b);
-   return Math.hypot(pa.x-w/2,pa.y-h/2)-Math.hypot(pb.x-w/2,pb.y-h/2);
-  });
- }
- for(const p of matches.slice(0,55)){
-  const b=document.createElement('button');
-  b.type='button';b.className='businessItem';
+ const matches=filtered();
+ const view=state();
+ if(view?.ready)matches.sort((a,b)=>{
+  const pa=project(a),pb=project(b);
+  return Math.hypot(pa.x-w/2,pa.y-h/2)-Math.hypot(pb.x-w/2,pb.y-h/2);
+ });
+ const others=metadata?.updated_at?' · Data '+new Date(metadata.updated_at).toLocaleDateString():'';
+ count.textContent=matches.length+' of '+places.length+' mapped places · '+saved.size+' saved'+others;
+ for(const p of matches.slice(0,85)){
+  const row=document.createElement('div');row.className='businessListRow';
+  const b=document.createElement('button');b.type='button';b.className='businessItem';
   b.textContent=(categories[p.category]?.[0]||'📍')+' '+p.name;
-  b.title=(p.address||p.type)+' · click to zoom to mapped location';
+  b.title=(p.address||readable(p.type))+' · Locate mapped place';
   b.addEventListener('click',()=>show(p,true));
-  list.append(b);
+  const star=document.createElement('button');star.type='button';star.className='businessStar';
+  star.textContent=saved.has(placeId(p))?'★':'☆';
+  star.title=saved.has(placeId(p))?'Remove saved place':'Save place';
+  star.setAttribute('aria-label',star.title+' '+p.name);
+  star.addEventListener('click',()=>toggleSaved(p));
+  row.append(b,star);list.append(row);
  }
  if(!matches.length){
-  const div=document.createElement('small');div.textContent='No mapped listings matched this search.';list.append(div);
+  const msg=document.createElement('small');msg.textContent='No places matched. Try another category or search.';list.append(msg);
+ }else if(matches.length>85){
+  const msg=document.createElement('small');msg.textContent='Showing 85 nearest matches. Search to narrow the list.';list.append(msg);
  }
  schedule();
 }
+function exportCsv(){
+ const matches=filtered();
+ const headers=['name','category','type','address','phone','website','lat','lon','source'];
+ const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"';
+ const csv=[headers.join(','),...matches.map(p=>headers.map(key=>cell(p[key])).join(','))].join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+ const href=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=href;a.download='small-bako-mapped-places.csv';a.click();
+ setTimeout(()=>URL.revokeObjectURL(href),1000);
+}
 async function load(){
- count.textContent='Loading named businesses…';
+ if(loading)return;
+ loading=true;count.textContent='Loading mapped places…';
  try{
   const response=await fetch('./data/businesses.json',{cache:'no-store'});
-  if(!response.ok)throw Error('Businesses data HTTP '+response.status);
+  if(!response.ok)throw Error('Business dataset HTTP '+response.status);
   const raw=await response.json();
-  if(!Array.isArray(raw.places))throw Error('Invalid business data');
-  places=raw.places.filter(p=>p&&typeof p.name==='string'&&typeof p.osm_type==='string'&&
-    Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.lat>35.34&&p.lat<35.39&&p.lon>-119.04&&p.lon<-119);
+  if(!Array.isArray(raw.places))throw Error('Unexpected map places format');
+  places=raw.places.filter(p=>p&&typeof p.name==='string'&&p.name.length>0
+    &&['food','shops','services','lodging','culture','civic'].includes(p.category)
+    &&Number.isFinite(p.lat)&&Number.isFinite(p.lon)
+    &&p.lat>=35.3525&&p.lat<=35.3792&&p.lon>=-119.0265&&p.lon<=-119.0115
+    &&((['node','way','relation'].includes(p.osm_type)&&Number.isFinite(Number(p.osm_id)))
+       ||(p.source==='overture'&&typeof p.overture_id==='string')));
+  metadata=raw;
   renderList();
- }catch(e){
-  count.textContent='Business dataset unavailable · try again later';
-  console.warn('Small Bako mapped businesses:',e);
- }
+ }catch(error){
+  count.textContent='Place data unavailable · try closing and reopening';
+  console.warn('Small Bako mapped places:',error);
+ }finally{loading=false;}
 }
 function setOpen(next){
  enabled=!!next;panel.hidden=!enabled;
  toggle.setAttribute('aria-pressed',String(enabled));
  toggle.textContent=enabled?'🏪 Hide businesses':'🏪 Businesses';
  if(enabled){renderList();if(!places.length)load();}
- else {selected=null;screenPins=[];}
+ else {selected=null;screenPins=[];detail.hidden=true;}
  schedule();
 }
 toggle.addEventListener('click',()=>setOpen(!enabled));
 close?.addEventListener('click',()=>setOpen(false));
 search.addEventListener('input',renderList);
 filter.addEventListener('change',renderList);
+favoriteOnly?.addEventListener('change',renderList);
+exportButton?.addEventListener('click',exportCsv);
 window.smallBakoBusinessHitTest=hitTest;
 window.smallBakoBusinessShow=show;
 window.addEventListener('small-bako-view-changed',schedule);
-window.addEventListener('small-bako-roads-ready',schedule);
+window.addEventListener('small-bako-roads-ready',()=>{schedule();if(enabled)renderList();});
 window.addEventListener('resize',resize);
 resize();
 })();
