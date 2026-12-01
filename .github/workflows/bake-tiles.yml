@@ -51,8 +51,8 @@ jobs:
           exit 1
       - name: Generate 70 full-corridor WebP tiles from mapped buildings and streets
         run: node scripts/bake_tiles.cjs
-      - name: Verify source fingerprint, actual images, and entire mapped corridor
-        run: node scripts/test_tile_artifacts.cjs
+      - name: Verify source fingerprint, city GIS version and entire mapped corridor
+        run: STRICT_TILE_TEST=1 node scripts/test_tile_artifacts.cjs
       - name: Browser test the completed atlas and all live map overlays
         run: node scripts/test_live_layers.cjs
       - name: Retire legacy v4 PNG tiles after successful validation
@@ -77,7 +77,7 @@ jobs:
             git rebase origin/main
             # Never publish artwork from an older map snapshot after a new
             # city GIS import or OSM refresh lands during rendering.
-            node scripts/test_tile_artifacts.cjs
+            STRICT_TILE_TEST=1 node scripts/test_tile_artifacts.cjs
             if git push origin HEAD:main; then
               echo "Validated WebP atlas published."
               exit 0
