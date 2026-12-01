@@ -12,6 +12,7 @@
     #map{position:absolute;inset:0}.panel{position:absolute;top:18px;left:18px;z-index:3;background:#18272de8;max-width:min(410px,calc(100vw - 36px));padding:17px 19px;border:1px solid #ffffff3a;border-radius:16px;box-shadow:0 7px 28px #0008}
     h1{font-size:21px;margin:0 0 5px}.description{color:#c6d6d6;margin:0 0 13px;font-size:12px;line-height:1.5}input{width:100%;padding:11px;background:#f6f4e9;color:#16282a;border-radius:8px;border:0;font:inherit}button,.back{display:inline-block;background:#d0e9d3;color:#12302c;border:0;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:700;text-decoration:none}button:disabled{opacity:.6;cursor:wait}
     .remember{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:12px;color:#d5e2dc}.remember input{width:auto;accent-color:#d0e9d3}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.back{background:#f7f4e6}.note{font-size:11px;color:#bed0cf;margin:10px 0 0;line-height:1.5}#status{font-size:12px;color:#fff0b8;margin:10px 0 0;line-height:1.5}
+    .editor{margin-top:13px;border-top:1px solid #ffffff39;padding-top:12px}.editor summary{cursor:pointer;font-weight:750}.editor label{font-size:12px;color:#d8e6dc;display:block;margin:8px 0 4px}.editor input:not([type=file]),.editor select{background:#f6f4e9;color:#16282a;width:100%;padding:9px;border:0;border-radius:8px;font:inherit}.editor .actions{margin-top:8px}.world-item{display:flex;align-items:center;gap:5px;padding:4px 0;font-size:12px}.world-item span{flex:1;min-width:0;overflow-wrap:anywhere}.world-item button{padding:4px 7px}.world-list{max-height:140px;overflow:auto;margin-top:7px}.editor-file{display:none}.editor-file-label{background:#f7f4e6;color:#12302c;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:700;display:inline-block!important;margin:0!important}.editor-status{color:#fff0b8;font-size:11px;line-height:1.4;margin:9px 0 0}
     .cesium-widget-credits{z-index:2!important}.cesium-viewer-bottom{bottom:8px!important}
     @media(max-width:600px){.panel{top:8px;left:8px;max-width:calc(100vw - 16px);padding:12px}}
   </style>
@@ -32,6 +33,26 @@
       </div>
     </form>
     <p id="status" role="status">Your key is never committed to GitHub. If you choose Remember, it is stored in this browser on this device and automatically reused; otherwise it is only used for the current session. Tiles stream from Google and may incur charges.</p>
+    <details class="editor" open>
+      <summary>🛠️ Build the world · <span id="objectCount">0 saved</span></summary>
+      <label for="objectName">Object name</label>
+      <input id="objectName" type="text" maxlength="100" value="My Bakersfield landmark" placeholder="Name">
+      <label for="objectKind">Type</label>
+      <select id="objectKind">
+        <option value="landmark">📍 Landmark marker</option>
+        <option value="tree">🌴 Tree marker</option>
+        <option value="note">📝 Note marker</option>
+        <option value="block">🏠 Miniature block placeholder</option>
+      </select>
+      <div class="actions">
+        <button id="placeObject" type="button">＋ Place on map</button>
+        <button id="exportWorld" type="button">↓ Export world JSON</button>
+        <label for="importWorld" class="editor-file-label">↑ Import JSON</label>
+        <input id="importWorld" class="editor-file" type="file" accept=".json,application/json">
+      </div>
+      <div id="objectList" class="world-list"></div>
+      <p id="editorStatus" class="editor-status" role="status">Add an object by clicking a visible 3D surface. Saved locally on this device; export JSON to keep a shareable project backup.</p>
+    </details>
     <p class="note">Google 3D coverage may vary. Tile credits and Google attribution remain visible inside the map. Restrict your key to the Map Tiles API and your website.</p>
   </section>
   <script>
@@ -76,6 +97,7 @@
           await tileset.readyPromise;
           status.textContent='Google 3D connected! Drag to explore; scroll to zoom. Usage may be billable.';
           centerButton.disabled=false;
+          window.dispatchEvent(new Event('small-bako-viewer-ready'));
           try{if(remember.checked)localStorage.setItem(keyStorage,key);else localStorage.removeItem(keyStorage);}catch(err){console.warn('Could not save key locally',err);}
           if(!remember.checked)keyInput.value='';
         }catch(err){
@@ -83,8 +105,10 @@
           if(tileset&&viewer){viewer.scene.primitives.remove(tileset);tileset=null;}
         }finally{loadButton.disabled=false;}
       });
+      window.smallBakoViewer=()=>viewer;
       if(remember.checked)document.querySelector('#keyForm').requestSubmit();
     })();
   </script>
+  <script src="./world-editor.js?v=1"></script>
 </body>
 </html>
