@@ -52,7 +52,7 @@ function streetLife(){
  if(view.zoom<.28)return;
  let trees=0,carsDrawn=0;
  for(let k=0;k<roads.length;k++){
-   const r=roads[k];if(r.w<9)continue;
+   const r=roads[k];if(['service','pedestrian','living_street'].includes(r.kind))continue;
    for(let i=1;i<r.p.length;i++){
      const a=r.p[i-1],b=r.p[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
      if(len<38)continue;
@@ -101,7 +101,7 @@ function streetFurniture(){
  if(view.zoom<.46)return;
  let lamps=0,planters=0;
  for(let k=0;k<roads.length;k++){
-  const r=roads[k];if(r.w<9)continue;
+  const r=roads[k];if(['service','pedestrian','living_street'].includes(r.kind))continue;
   for(let i=1;i<r.p.length;i++){
    const a=r.p[i-1],b=r.p[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
    if(length<38)continue;
