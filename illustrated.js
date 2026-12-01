@@ -1,4 +1,4 @@
-/* Small Bako illustrated map v1.3. Source: OSM geometry, no Google imagery or AI redraw. */
+/* Small Bako illustrated map v2.0. Real OSM polygons and attributed 3D tags; unknown details remain illustrative. */
 (()=>{
 'use strict';
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d',{alpha:false});
@@ -7,6 +7,7 @@ const origin={lat:35.3741,lon:-119.0192};
 const lonScale=111320*Math.cos(origin.lat*Math.PI/180),latScale=111132;
 const palette=['#e8bda1','#e0d6b1','#a9c8be','#edc8b9','#cbd8ac','#e7d8be','#d2b6a5','#a6c6c5'];
 const roofs=['#e7dfc8','#d8c5b2','#bfcfca','#e2c9ab','#c5c9bc','#dbd7c2'];
+const buildingModel=window.SmallBakoBuildingModel;
 const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
 let width=0,height=0,pixelRatio=1,roads=[],buildings=[],fox=null,needsDraw=true;
 // Prefer the current vector artwork until its pre-rendered tile atlas is regenerated.
@@ -414,8 +415,31 @@ function zoomAt(factor,x=width/2,y=height/2){
  camera.offsetY=y-height/2-(y-height/2-camera.offsetY)*scale;
  update();
 }
-function focusBuilding(id){const b=buildings.find(item=>item.id===id);if(!b){info.hidden=false;info.textContent='This landmark is not available in our map snapshot.';return;}view.x=b.cx;view.z=b.cz;view.zoom=2.3;camera.offsetX=0;camera.offsetY=100;info.textContent=b.name+(b.estimated?' · Illustrated height':'');info.hidden=false;update();}
-function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}view.x=fox.cx;view.z=fox.cz;view.zoom=2.3;camera.offsetX=0;camera.offsetY=105;info.textContent='🎭 Majestic Fox Theater · 2001 H Street';info.hidden=false;update();}
+function showBuildingInfo(b){
+ info.replaceChildren();
+ const heading=document.createElement('strong');
+ heading.textContent=b.name;
+ const metadata=document.createElement('div');
+ metadata.style.marginTop='6px';
+ const heightDesc=b.heightSource==='mapped height'?'OSM-tagged height':
+  b.heightSource==='mapped floors'?'Approximate height from OSM floor count':'Illustrative height (not measured)';
+ metadata.textContent=Math.round(b.h*3.28084)+' ft tall on map · '+heightDesc+
+  (b.floorCount!==null?' · '+b.floorCount+' mapped levels':'')+
+  (b.roofTagged?' · roof: '+b.roofShape:'');
+ const link=document.createElement('a');
+ link.href='https://www.openstreetmap.org/way/'+String(b.id);
+ link.target='_blank';link.rel='noopener noreferrer';
+ link.textContent='Inspect mapped building ↗';
+ link.style.display='block';link.style.marginTop='7px';
+ info.append(heading,metadata,link);info.hidden=false;
+}
+function focusBuilding(id){
+ const b=buildings.find(item=>item.id===id);
+ if(!b){info.hidden=false;info.textContent='This landmark is not available in our map snapshot.';return;}
+ view.x=b.cx;view.z=b.cz;view.zoom=2.3;camera.offsetX=0;camera.offsetY=100;
+ showBuildingInfo(b);update();
+}
+function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}focusBuilding(fox.id);}
 function hitTest(x,y){
  // Approximate top-face polygon hit test, in reverse painter order.
  for(const b of buildings.slice().sort((a,b)=>(b.cx+b.cz)-(a.cx+a.cz))){
@@ -458,7 +482,7 @@ function endPointer(e){
  if(!pointers.size)canvas.classList.remove('dragging');
  if(clicked){
   const b=hitTest(e.clientX,e.clientY);
-  if(b){info.hidden=false;info.textContent=b.name+(b.estimated?' · Height estimated':'');}
+  if(b)showBuildingInfo(b);
   else info.hidden=true;
  }
 }
@@ -491,25 +515,21 @@ async function load(){
      if(!element.geometry)continue;const points=element.geometry.map(toWorld);const tags=element.tags||{};
      if(tags.highway){const w=tags.highway==='primary'?15:tags.highway==='service'?6:10;roads.push({p:points,w,name:tags.name||'',id:element.id});}
      else if(tags.building&&points.length>=4){
-       const hRaw=Number.parseFloat(tags.height),floors=Number.parseFloat(tags['building:levels']);
-       const hasHeight=Number.isFinite(hRaw)&&hRaw>0||Number.isFinite(floors)&&floors>0;
-       const h=Number.isFinite(hRaw)&&hRaw>0?hRaw:Number.isFinite(floors)&&floors>0?floors*3.2:tags.level&&tags.amenity==='parking'?Number.parseFloat(tags.level)*3.2:8+element.id%23;
-       const id=Math.abs(element.id||1),cx=points.reduce((s,p)=>s+p.x,0)/points.length,cz=points.reduce((s,p)=>s+p.z,0)/points.length;
-       const kind=id===59516616?'landmark':id===59480517?'hotel':
-         tags.amenity==='parking'||tags.building==='parking'?'parking':
-         tags.building==='church'||tags.amenity==='place_of_worship'?'church':
-         ['courthouse','townhall','fire_station','community_centre'].includes(tags.amenity)||tags.building==='school'?'civic':
-         (h>30?'office':tags.shop||tags.amenity||h<=14?'storefront':'commercial');
-       const height=kind==='hotel'&&!hasHeight?27:Math.min(90,h);
-       const b={points,id,cx,cz,h:height,kind,
-         color:kind==='landmark'?'#cf9579':kind==='hotel'?'#d7b596':kind==='parking'?'#b2b7ae':kind==='church'?'#c7ab95':kind==='civic'?'#d1c6b1':palette[id%palette.length],
-         roof:kind==='landmark'?'#bd8c7d':kind==='hotel'?'#cbb9a5':kind==='parking'?'#9da7a3':kind==='church'?'#bda995':kind==='civic'?'#d9cdb5':roofs[id%roofs.length],
-         name:tags.name||'Downtown building',estimated:!hasHeight};
-       buildings.push(b);if(id===59516616)fox=b;
+       // Use actual OSM outlines, tagged height/levels, roof shape and colours.
+       // Unknown heights are explicit, conservative approximations, NOT random.
+       if(!buildingModel)throw Error('Building model script failed to load');
+       const b=buildingModel.resolve(Math.abs(element.id||1),tags,points);
+       if(!b)continue;
+       b.color=b.wall;
+       b.estimated=b.heightSource!=='mapped height';
+       buildings.push(b);
+       if(b.id===59516616)fox=b;
      }
    }
    if(!buildings.length||!roads.length)throw Error('Geometry incomplete');
-   status.textContent='Downtown mini map · '+buildings.length+' buildings · '+roads.length+' roads · Detailed vector artwork';
+   const surveyed=buildings.filter(b=>b.heightSource==='mapped height').length;
+   const floorMapped=buildings.filter(b=>b.heightSource==='mapped floors').length;
+   status.textContent='OSM buildings '+buildings.length+' · heights: '+surveyed+' tagged, '+floorMapped+' floor-based, others estimated';
    update();
    window.smallBakoBakeTile=(col,row)=>{
      if(!Number.isInteger(col)||!Number.isInteger(row)||col<0||col>=TILE_COLS||row<0||row>=TILE_ROWS)throw Error('Invalid tile');
