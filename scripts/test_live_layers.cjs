@@ -87,6 +87,48 @@ const {chromium}=require('playwright');
   if(!(await page.evaluate(()=>window.smallBakoTransitState())).sceneOn)throw Error('Simulated motion switch did not restore animation');
   console.log('PASS: Mapped rail lines, local scene motion and real-feed controls coexist.');
 
+  // The displayed stop markers and route assignments come from GET published GTFS.
+  await page.waitForFunction(()=>window.smallBakoStopsState?.().loaded===true,{timeout:30000});
+  const mappedStops=await page.evaluate(()=>window.smallBakoStopsState());
+  if(mappedStops.stops<20||mappedStops.routes<10||!mappedStops.enabled)
+   throw Error('Published GET stop/route data missing: '+JSON.stringify(mappedStops));
+  console.log('GET agency map:',mappedStops.stops,'stops,',mappedStops.routes,'routes');
+  await page.locator('#stopTour').click();
+  await page.waitForFunction(()=>Boolean(window.smallBakoStopsState?.().selectedId),{timeout:5000});
+  const hubText=await page.locator('#stopDetail').innerText();
+  if(!hubText.includes('Downtown Transit Center')||!hubText.includes('route connections:')||
+     !hubText.includes('not live arrivals'))
+   throw Error('Downtown stop detail lacks agency route info: '+hubText);
+  await page.locator('#stopsToggle').click();
+  if((await page.evaluate(()=>window.smallBakoStopsState())).enabled)
+   throw Error('Bus stop toggle did not hide official stop markers');
+  await page.locator('#stopsToggle').click();
+  if(!(await page.evaluate(()=>window.smallBakoStopsState())).enabled)
+   throw Error('Bus stop toggle did not restore official stop markers');
+  const station=await page.locator('#amtrakNearby').innerText();
+  if(!station.includes('601 Truxtun')||!station.includes('outside illustrated map boundary'))
+   throw Error('The real Amtrak station should not be falsely pinned inside unmapped streets');
+
+  // Time-driven day/night must always be available, even when weather is offline.
+  await page.waitForFunction(()=>Boolean(window.smallBakoLightingState),{timeout:5000});
+  await page.locator('[data-lighting-mode="night"]').click();
+  await page.waitForFunction(()=>window.smallBakoLightingState?.().night===1,{timeout:5000});
+  const nightState=await page.evaluate(()=>window.smallBakoLightingState());
+  if(nightState.mode!=='night'||!nightState.cityTime)
+   throw Error('Bakersfield lighting did not switch to night preview');
+  const nightTint=await page.locator('#lightingLayer').evaluate(canvas=>{
+    const ctx=canvas.getContext('2d'),scale=canvas.width/innerWidth;
+    return ctx.getImageData(Math.floor(innerWidth*.5*scale),Math.floor(innerHeight*.5*scale),1,1).data[3];
+  });
+  if(nightTint<60)throw Error('Night lighting does not paint a translucent map tint');
+  await page.locator('[data-lighting-mode="sunset"]').click();
+  await page.waitForFunction(()=>window.smallBakoLightingState?.().mode==='sunset',{timeout:5000});
+  await page.locator('[data-lighting-mode="auto"]').click();
+  await page.waitForFunction(()=>window.smallBakoLightingState?.().mode==='auto',{timeout:5000});
+  if(!(await page.locator('#lightingNote').innerText()).includes('Bakersfield'))
+   throw Error('Lighting does not identify Bakersfield local clock');
+  console.log('PASS: Actual GET stops/routes, nearby Amtrak boundary and Bakersfield lighting controls.');
+
   const navLayer=await page.locator('nav').evaluate(el=>Number.parseInt(getComputedStyle(el).zIndex,10));
   if(navLayer<5)throw Error('Bottom navigation is hidden behind an overlay');
   await page.locator('#aircraftToggle').click();
