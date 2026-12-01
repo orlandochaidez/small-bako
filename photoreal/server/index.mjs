@@ -5,7 +5,7 @@ import {pipeline} from 'node:stream/promises';
 const port=Number(process.env.PORT||8080);
 const apiKey=process.env.GOOGLE_MAP_TILES_API_KEY||'';
 const allowedOrigins=(process.env.ALLOWED_ORIGINS||'https://orlandochaidez.github.io,https://orlandochaidez.com,https://www.orlandochaidez.com').split(',').map(x=>x.trim()).filter(Boolean);
-const maxPerMinute=Math.min(120,Math.max(5,Number(process.env.REQUESTS_PER_MINUTE||60)));
+const maxPerMinute=Math.min(300,Math.max(30,Number(process.env.REQUESTS_PER_MINUTE||120)));
 const upstream='https://tile.googleapis.com';
 const hits=new Map();
 
