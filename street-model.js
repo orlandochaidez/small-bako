@@ -35,6 +35,7 @@ function resolve(tags,points,id){
   id, p:points, w:Math.max(2.5,Math.min(40,width)),name,kind,
   widthSource:source,lanes,taggedWidth:exact,
   oneWay:['yes','true','1','-1'].includes(String(tags.oneway||'').toLowerCase()),
+  oneWayDirection:String(tags.oneway||'')==='-1'?-1:1,
   access,service,
   color:kind==='service'&&landuse?'#a6ab9e':roadColors[kind]||'#87908b'
  };
