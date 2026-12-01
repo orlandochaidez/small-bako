@@ -736,7 +736,7 @@ async function load(){
     window.smallBakoRenderStats=()=>({
      roadsTotal:roads.length,buildingsTotal:buildings.length,
      visibleRoads,visibleBuildings,renderCount,fastRenderCount,
-     lastDrawMs:Math.round(paintMs*10)/10,dpr:pixelRatio,zoom:view.zoom
+     fastFrame,lastDrawMs:Math.round(paintMs*10)/10,dpr:pixelRatio,zoom:view.zoom
     });
    window.dispatchEvent(new Event('small-bako-roads-ready'));
    if(USE_BAKED_TILES&&!new URLSearchParams(location.search).has('bake'))loadTiles();
