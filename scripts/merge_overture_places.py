@@ -19,7 +19,7 @@ from pathlib import Path
 DATA = Path("data/businesses.json")
 GEOJSON = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/small-bako-overture.geojson")
 SOUTH, WEST, NORTH, EAST = 35.3525, -119.0265, 35.3792, -119.0115
-MIN_CONFIDENCE = .85
+MIN_CONFIDENCE = .95
 TOP_LEVEL = {
     "food_and_drink": "food",
     "shopping": "shops",
@@ -121,7 +121,7 @@ def make_record(feature):
         address += ", " + locality
     website = first_url(props.get("websites"))
     # Require contact/address info unless Overture has very strong existence confidence.
-    if not (address or website or confidence >= .95):
+    if not (address or website or confidence >= .99):
         return None
     identifier = cleaned_text(props.get("id") or feature.get("id"), 90)
     if not identifier:
