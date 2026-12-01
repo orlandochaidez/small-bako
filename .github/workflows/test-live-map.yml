@@ -14,6 +14,11 @@ on:
       - 'scripts/test_ui_layout.cjs'
       - 'parcel-info.js'
       - 'search.js'
+      - 'property-explorer.js'
+      - 'get-routes.js'
+      - 'data/property-outlines.json'
+      - 'data/get-route-shapes.json'
+      - 'scripts/test_property_get_routes.cjs'
       - 'street-details.js'
       - 'scripts/test_search_street.cjs'
       - 'data/street-details.json'
@@ -65,6 +70,9 @@ jobs:
           node --check scripts/test_ui_layout.cjs
           node --check parcel-info.js
           node --check search.js
+          node --check property-explorer.js
+          node --check get-routes.js
+          node --check scripts/test_property_get_routes.cjs
           node --check street-details.js
           node --check scripts/test_search_street.cjs
           node --check scripts/bake_tiles.cjs
@@ -105,6 +113,7 @@ jobs:
           node scripts/test_live_layers.cjs
           node scripts/test_ui_layout.cjs
           node scripts/test_search_street.cjs
+          node scripts/test_property_get_routes.cjs
       - name: Print server errors if test fails
         if: failure()
         run: cat /tmp/small-bako-browser-test-http.log || true
