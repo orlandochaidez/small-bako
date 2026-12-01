@@ -795,7 +795,9 @@ async function load(){
      view.zoom=BAKE_ZOOM;
      camera.offsetX=(TILE_COLS/2-col-.5)*TILE_SIZE;
      camera.offsetY=(TILE_ROWS/2-row-.5)*TILE_SIZE;
-     needsDraw=true;draw();const image=canvas.toDataURL('image/png');
+     needsDraw=true;draw();
+     const image=canvas.toDataURL('image/webp',.86);
+     if(!image.startsWith('data:image/webp;base64,'))throw Error('Chromium WebP tile export not supported');
      view.zoom=previous.zoom;camera.offsetX=previous.offsetX;camera.offsetY=previous.offsetY;
      window.__smallBakoBaking=false;needsDraw=true;draw();
      return image;
@@ -810,25 +812,37 @@ async function load(){
      activeTiles,cachedTiles:tileImages.size,tileRequests,failedTiles:tileFailed.size
     });
    window.dispatchEvent(new Event('small-bako-roads-ready'));
-   if(USE_BAKED_TILES&&!new URLSearchParams(location.search).has('bake'))loadTiles();
+   // The atlas manifest starts fetching in parallel with the large OSM JSON.
  }catch(error){status.textContent='Map unavailable: '+error.message+' · Try reloading';console.error(error);}
 }
 async function loadTiles(){
-  try{
-    const response=await fetch('./tiles/manifest.json',{cache:'no-store'});
-    if(!response.ok)return;
-    const manifest=await response.json();
-    if(manifest.version!==4||manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
-    const settled=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,index)=>new Promise((resolve,reject)=>{
-      const col=index%TILE_COLS,row=Math.floor(index/TILE_COLS),img=new Image();
-      img.onload=()=>resolve([col+','+row,img]);img.onerror=()=>reject(Error('Missing tile '+col+'-'+row));
-      img.src='./tiles/'+row+'-'+col+'.png?v='+manifest.version;
-    })));
-    for(const [key,image] of settled)tileImages.set(key,image);
-    tilesAvailable=true;
-    status.textContent='Pre-rendered illustrated downtown · '+buildings.length+' buildings · '+roads.length+' roads · No AI redraws';
-    update();
-  }catch(error){console.warn('Tile atlas unavailable; using live illustrations',error);}
+ try{
+  // Manifest validation prevents stale PNGs/incorrect footprint atlases from
+  // overriding accurate live vectors after map-model revisions.
+  const response=await fetch('./tiles/manifest.json?v='+TILE_VERSION,{cache:'no-cache'});
+  if(!response.ok)throw Error('No tile atlas manifest (HTTP '+response.status+')');
+  const manifest=await response.json();
+  if(manifest.type!=='small-bako-illustrated'||manifest.version!==TILE_VERSION||
+     manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||
+     manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM||
+     manifest.format!=='webp'){
+   console.info('Small Bako: vector fallback while matching tile atlas is generated.');
+   return;
+  }
+  tileManifest=manifest;tileBuild=String(manifest.sourceHash||'').slice(0,12);
+  tilesAvailable=true;
+  // Actual image downloads occur only for the current visible tile rows and
+  // columns. A visitor never has to fetch the entire atlas up front.
+  update();
+ }catch(error){console.warn('Baked tiles unavailable; vectors remain active:',error.message);}
 }
-resize();reset();load();
+window.smallBakoTileState=()=>({
+ enabled:USE_BAKED_TILES,manifestReady:tilesAvailable,mode:tileMode,
+ build:tileBuild,frameCount:tileFrames,fallbackFrames:tileFallbackFrames,
+ visibleTiles:activeTiles,loadedTiles:tileImages.size,loadingTiles:tilePending.size,
+ requests:tileRequests,failedTiles:tileFailed.size,zoom:view.zoom
+});
+resize();reset();
+if(USE_BAKED_TILES&&!new URLSearchParams(location.search).has('bake'))loadTiles();
+load();
 })();
