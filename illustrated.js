@@ -582,12 +582,16 @@ function endPointer(e){
    const business=window.smallBakoBusinessHitTest?.(e.clientX,e.clientY);
    if(business){window.smallBakoBusinessShow?.(business);info.hidden=true;}
    else {
-    const transitStop=window.smallBakoTransitStopHitTest?.(e.clientX,e.clientY);
-    if(transitStop){window.smallBakoTransitShowStop?.(transitStop);}
+    const vehicle=window.smallBakoTransitVehicleHitTest?.(e.clientX,e.clientY);
+    if(vehicle){window.smallBakoTransitShowVehicle?.(vehicle,false);}
     else {
-     const b=hitTest(e.clientX,e.clientY);
-     if(b)showBuildingInfo(b);
-     else info.hidden=true;
+     const transitStop=window.smallBakoTransitStopHitTest?.(e.clientX,e.clientY);
+     if(transitStop){window.smallBakoTransitShowStop?.(transitStop);}
+     else {
+      const b=hitTest(e.clientX,e.clientY);
+      if(b)showBuildingInfo(b);
+      else info.hidden=true;
+     }
     }
    }
   }
