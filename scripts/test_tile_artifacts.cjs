@@ -18,6 +18,8 @@ assert.equal(manifest.tileSize,768);
 assert.equal(manifest.columns,10);
 assert.equal(manifest.rows,7);
 assert.equal(manifest.zoom,1.6);
+const mapData=JSON.parse(readFileSync('data/downtown.json','utf8'));
+assert.equal(manifest.cityBuildings||0,mapData.small_bako_building_sources?.city_gis_buildings||0,'Baked city dataset and atlas disagree');
 const inputs=['data/downtown.json','illustrated.js','building-model.js','street-model.js'];
 const h=createHash('sha256');
 for(const file of inputs)h.update(file+'\0').update(readFileSync(file));
