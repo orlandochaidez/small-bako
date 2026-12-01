@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Small Bako — Google Photorealistic 3D</title>
+  <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/cesiumjs/1.105/Build/Cesium/Widgets/widgets.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/cesiumjs/1.105/Build/Cesium/Cesium.js"></script>
+  <style>
+    *{box-sizing:border-box}html,body,#map{width:100%;height:100%;margin:0}body{background:#101b21;color:#f8f4e9;font:14px system-ui,sans-serif}
+    #map{position:absolute;inset:0}.panel{position:absolute;top:18px;left:18px;z-index:3;background:#18272de8;max-width:min(410px,calc(100vw - 36px));padding:17px 19px;border:1px solid #ffffff3a;border-radius:16px;box-shadow:0 7px 28px #0008}
+    h1{font-size:21px;margin:0 0 5px}.description{color:#c6d6d6;margin:0 0 13px;font-size:12px;line-height:1.5}input{width:100%;padding:11px;background:#f6f4e9;color:#16282a;border-radius:8px;border:0;font:inherit}button,.back{display:inline-block;background:#d0e9d3;color:#12302c;border:0;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:700;text-decoration:none}button:disabled{opacity:.6;cursor:wait}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.back{background:#f7f4e6}.note{font-size:11px;color:#bed0cf;margin:10px 0 0;line-height:1.5}#status{font-size:12px;color:#fff0b8;margin:10px 0 0;line-height:1.5}
+    .cesium-widget-credits{z-index:2!important}.cesium-viewer-bottom{bottom:8px!important}
+    @media(max-width:600px){.panel{top:8px;left:8px;max-width:calc(100vw - 16px);padding:12px}}
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <section class="panel" aria-label="Google 3D controls">
+    <h1>🌴 Small Bako — Realistic 3D</h1>
+    <p class="description">Stream Google's photorealistic 3D city tiles directly over Downtown Bakersfield. This mode may incur Google Maps Platform charges.</p>
+    <form id="keyForm">
+      <label for="apiKey">Google Maps Platform Map Tiles API key</label>
+      <input id="apiKey" type="password" placeholder="Paste restricted browser API key" autocomplete="off" spellcheck="false" required>
+      <div class="actions">
+        <button id="load" type="submit">Load Google 3D</button>
+        <button id="center" type="button" disabled>⌖ Downtown</button>
+        <a class="back" href="./">← Miniature map</a>
+      </div>
+    </form>
+    <p id="status" role="status">Your key stays out of the GitHub repository and is not saved by this page. It is transmitted to Google's tile service when you load the map.</p>
+    <p class="note">Google 3D coverage may vary. Tile credits and Google attribution remain visible inside the map. Restrict your key to the Map Tiles API and your website.</p>
+  </section>
+  <script>
+    (() => {
+      const status=document.querySelector('#status'),loadButton=document.querySelector('#load'),centerButton=document.querySelector('#center');
+      let viewer=null,tileset=null;
+      const downtown=()=>{
+        if(!viewer)return;
+        viewer.camera.flyTo({
+          destination:Cesium.Cartesian3.fromDegrees(-119.0192,35.3741,1100),
+          orientation:{heading:Cesium.Math.toRadians(12),pitch:Cesium.Math.toRadians(-52),roll:0},
+          duration:1.5
+        });
+      };
+      centerButton.addEventListener('click',downtown);
+      document.querySelector('#keyForm').addEventListener('submit',async event=>{
+        event.preventDefault();
+        const key=document.querySelector('#apiKey').value.trim();
+        if(!key)return;
+        loadButton.disabled=true;
+        status.textContent='Connecting to Google 3D Tiles…';
+        try{
+          if(!viewer){
+            Cesium.RequestScheduler.requestsByServer['tile.googleapis.com:443']=12;
+            viewer=new Cesium.Viewer('map',{
+              imageryProvider:false,baseLayerPicker:false,geocoder:false,globe:false,
+              animation:false,timeline:false,homeButton:false,sceneModePicker:false,
+              navigationHelpButton:false,fullscreenButton:false,requestRenderMode:true
+            });
+            viewer.scene.globe.show=false;
+          }
+          if(tileset){viewer.scene.primitives.remove(tileset);tileset=null;}
+          tileset=viewer.scene.primitives.add(new Cesium.Cesium3DTileset({
+            url:'https://tile.googleapis.com/v1/3dtiles/root.json?key='+encodeURIComponent(key),
+            showCreditsOnScreen:true,
+            maximumScreenSpaceError:20
+          }));
+          downtown();
+          await tileset.readyPromise;
+          status.textContent='Google 3D connected! Drag to explore; scroll to zoom. Usage may be billable.';
+          centerButton.disabled=false;
+          document.querySelector('#apiKey').value='';
+        }catch(err){
+          status.textContent='Could not load Google 3D. Check Map Tiles API access, key website restrictions, billing, and Google Cloud quotas. '+(err?.message||'');
+          if(tileset&&viewer){viewer.scene.primitives.remove(tileset);tileset=null;}
+        }finally{loadButton.disabled=false;}
+      });
+    })();
+  </script>
+</body>
+</html>
