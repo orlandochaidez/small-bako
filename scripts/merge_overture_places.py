@@ -171,13 +171,13 @@ def main():
     print("Overture high-confidence matched to corridor:", len(extras), flush=True)
     if len(extras) < 20:
         raise ValueError("Too few qualified Overture places; refusing to overwrite existing locations")
-    old = osm.get("places") or []
+    old = [p for p in (osm.get("places") or []) if p.get("source") != "overture"]
     for place in old:
         place.setdefault("source", "osm" if place.get("osm_type") else "overture")
     extras.sort(key=lambda p: (-p["confidence"], p["name"].casefold()))
     merged = dedupe(old + extras)
     if len(merged) <= len(old):
-        raise ValueError("No coverage gain; refusing to overwrite existing dataset")
+        raise ValueError("No coverage gain beyond original OSM; refusing to overwrite existing dataset")
     merged.sort(key=lambda p: (p["category"], p["name"].casefold(), p["lat"], p["lon"]))
     payload = {
         "source": "OpenStreetMap contributors + Overture Maps Foundation",
