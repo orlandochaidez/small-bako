@@ -129,22 +129,81 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 .businessSave{font-size:11px;padding:6px 9px;box-shadow:none}
 .businessNote{font-size:10px;color:#738075;margin:8px 0 0}
 @media(max-width:800px){#businessPanel{right:8px;top:132px;bottom:auto;max-height:40vh;width:280px}}
-/* Fixed geographic north for our non-rotating isometric map. */
-#compassWidget{position:fixed;z-index:5;left:15px;top:49%;transform:translateY(-50%);display:flex;align-items:center;gap:9px}
-#compassRose{display:flex;flex-direction:column;align-items:center;gap:0;width:94px;min-height:109px;padding:4px 5px 7px;border:1px solid #c8d8ca;border-radius:20px;background:#fffaf1ee;color:#264d41;box-shadow:0 9px 27px #1d423528;backdrop-filter:blur(9px);touch-action:manipulation}
-#compassRose:hover{background:#fffdf6}
-#compassRose svg{display:block;width:79px;height:79px;overflow:visible}
-#compassRose .compassCaption{font:800 10px system-ui;letter-spacing:.09em;white-space:nowrap}
+/* Compact true north: docked inside header, no floating compass overlap. */
+.masthead{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.masthead h1{min-width:0;overflow-wrap:break-word}
+#compassWidget{position:static;display:flex;flex:0 0 auto;align-items:flex-start;transform:none}
+#compassRose{display:flex;flex-direction:column;align-items:center;justify-content:center;
+ width:72px;height:78px;min-height:0;padding:2px 3px 4px;border:1px solid #c8d8ca;border-radius:14px;
+ background:#f2f6eb;color:#264d41;box-shadow:0 3px 12px #1d42351d;touch-action:manipulation}
+#compassRose:hover{background:#edf3e8}
+#compassRose svg{display:block;width:63px;height:63px;overflow:visible}
+#compassRose .compassCaption{font:800 8px system-ui;letter-spacing:.035em;white-space:nowrap}
 #compassNeedle{transform:rotate(60deg);transform-origin:50% 50%;transition:transform .15s ease-out}
-#compassTip{max-width:190px;padding:10px 12px;border-radius:11px;border:1px solid #c8d8ca;background:#fffaf1f5;box-shadow:0 8px 23px #213e302a;font-size:11px;line-height:1.55;color:#2b5146}
+#compassTip{margin:8px 0 0;padding:9px 11px;border-radius:10px;border:1px solid #c8d8ca;background:#eaf4e7;
+ font-size:11px;line-height:1.5;color:#2b5146}
 #compassTip[hidden]{display:none}
-@media(max-width:650px){#compassWidget{left:8px;top:48%}#compassRose{width:76px;min-height:92px;padding:2px 3px 5px;border-radius:15px}#compassRose svg{width:66px;height:66px}#compassRose .compassCaption{font-size:9px}#compassTip{max-width:min(155px,calc(100vw - 106px))}}
-@media(max-height:570px){#compassWidget{top:49%}}
+@media(max-width:650px){.masthead{gap:6px}#compassRose{width:64px;height:70px;border-radius:12px;padding:2px}
+ #compassRose svg{width:56px;height:56px}#compassRose .compassCaption{font-size:7px}}
+/* Desktop panels occupy independent left/right zones; bottom navigation space
+ is measured instead of guessed. */
+nav{z-index:6;max-width:calc(100vw - 30px);max-height:29vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+nav button,nav a.control{flex-shrink:0}
+aside{bottom:calc(var(--nav-reserve,112px) + 10px);z-index:2;max-width:460px}
+@media(max-width:1400px){aside{display:none}}
+#bakoLive{max-height:max(120px,calc((100dvh - var(--nav-reserve,110px) - 52px)/2))}
+#businessPanel{bottom:calc(var(--nav-reserve,110px) + 16px);
+ max-height:max(120px,min(390px,calc((100dvh - var(--nav-reserve,110px) - 52px)/2)))}
+#info{top:var(--header-bottom,160px);
+ max-height:max(110px,calc(100dvh - var(--header-bottom,160px) - var(--nav-reserve,110px) - 14px))}
+@media(max-width:800px){
+ nav{left:8px;right:8px;bottom:8px;max-width:none;width:calc(100vw - 16px);
+  display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;
+  padding:0 0 4px;gap:6px;touch-action:pan-x}
+ nav button,nav a.control{padding:9px 10px;white-space:nowrap;flex-shrink:0;min-height:40px}
+ #bakoLive{top:auto;right:8px;bottom:calc(var(--nav-reserve,60px) + 10px);
+  width:min(280px,calc(100vw - 16px));
+  max-height:min(52dvh,calc(100dvh - var(--header-bottom,160px) - var(--nav-reserve,60px) - 28px))}
+ #businessPanel{top:var(--header-bottom,160px);right:8px;bottom:auto;
+  width:min(280px,calc(100vw - 16px));
+  max-height:max(105px,min(390px,var(--panel-space,280px)))}
+ #info{top:var(--header-bottom,160px);left:8px;right:auto;bottom:auto;
+  width:min(320px,calc(100vw - 16px));max-width:calc(100vw - 16px);
+  max-height:max(100px,var(--panel-space,280px))}
+}
+@media(max-width:500px){header{width:calc(100vw - 16px);max-width:none}
+ #bakoLive.collapsed{width:min(250px,calc(100vw - 16px))}
+ #businessPanel{width:min(280px,calc(100vw - 16px))}}
 </style>
 </head>
 <body>
 <canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="lightingLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
-<header><h1>🌴 Small Bako</h1><p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading mapped roads and buildings…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p></header>
+<header><div class="masthead"><h1>🌴 Small Bako</h1>
+<div id="compassWidget" aria-label="Small Bako map orientation">
+ <button id="compassRose" type="button" aria-label="Map compass: see true north direction" aria-expanded="false" aria-controls="compassTip" title="True north on this fixed isometric map. Click for directions.">
+  <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+   <circle cx="50" cy="50" r="46" fill="#f2f3e7" stroke="#b6cdbd" stroke-width="2"/>
+   <circle cx="50" cy="50" r="29" fill="none" stroke="#d0dbcb" stroke-width="1.4"/>
+   <path d="M50 13V18M50 82V87M13 50H18M82 50H87" stroke="#74998a" stroke-width="1.6" stroke-linecap="round"/>
+   <g id="compassNeedle">
+    <path d="M50 19L56 50L50 46L44 50Z" fill="#d96b52" stroke="#955042" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M50 81L44 50L50 54L56 50Z" fill="#5a8c83" stroke="#3a6c60" stroke-width="1" stroke-linejoin="round"/>
+   </g>
+   <circle cx="50" cy="50" r="3.5" fill="#fffaf1" stroke="#425e53" stroke-width="1.5"/>
+   <g fill="#365a50" font-size="12" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800">
+    <text data-cardinal="N" x="80" y="37" fill="#bd4f40">N</text>
+    <text data-cardinal="E" x="80" y="73">E</text>
+    <text data-cardinal="S" x="20" y="73">S</text>
+    <text data-cardinal="W" x="20" y="37">W</text>
+   </g>
+  </svg>
+  <span class="compassCaption">TRUE NORTH</span>
+ </button>
+
+</div>
+</div>
+<div id="compassTip" role="note" hidden><strong>🧭 North ↗</strong><div>The map is fixed in an isometric view: north points toward the upper right. The compass is map-based, not your phone's heading sensor.</div></div>
+<p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading mapped roads and buildings…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
  <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
@@ -244,30 +303,8 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
   <div id="businessDetail" hidden></div>
   <p class="businessNote">Business names and points: OpenStreetMap + Overture. Mini storefronts, awnings and signs are ORIGINAL illustrations, not real photos, logos, building occupancy claims or storefront surveys. Only exact OSM way/name matches get building-linked cards. Listings can be outdated.</p>
 </section>
-<div id="compassWidget" aria-label="Small Bako map orientation">
- <button id="compassRose" type="button" aria-label="Map compass: see true north direction" aria-expanded="false" aria-controls="compassTip" title="True north on this fixed isometric map. Click for directions.">
-  <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-   <circle cx="50" cy="50" r="46" fill="#f2f3e7" stroke="#b6cdbd" stroke-width="2"/>
-   <circle cx="50" cy="50" r="29" fill="none" stroke="#d0dbcb" stroke-width="1.4"/>
-   <path d="M50 13V18M50 82V87M13 50H18M82 50H87" stroke="#74998a" stroke-width="1.6" stroke-linecap="round"/>
-   <g id="compassNeedle">
-    <path d="M50 19L56 50L50 46L44 50Z" fill="#d96b52" stroke="#955042" stroke-width="1" stroke-linejoin="round"/>
-    <path d="M50 81L44 50L50 54L56 50Z" fill="#5a8c83" stroke="#3a6c60" stroke-width="1" stroke-linejoin="round"/>
-   </g>
-   <circle cx="50" cy="50" r="3.5" fill="#fffaf1" stroke="#425e53" stroke-width="1.5"/>
-   <g fill="#365a50" font-size="12" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800">
-    <text data-cardinal="N" x="80" y="37" fill="#bd4f40">N</text>
-    <text data-cardinal="E" x="80" y="73">E</text>
-    <text data-cardinal="S" x="20" y="73">S</text>
-    <text data-cardinal="W" x="20" y="37">W</text>
-   </g>
-  </svg>
-  <span class="compassCaption">TRUE NORTH</span>
- </button>
- <div id="compassTip" role="note" hidden><strong>🧭 North ↗</strong><div>The map is fixed in an isometric view: north points toward the upper right. The compass is map-based, not your phone's heading sensor.</div></div>
-</div>
 <div id="info" hidden></div>
-<nav>
+<nav aria-label="Map controls; swipe horizontally for more on mobile">
 <button id="fox">🎭 Fox Theater</button>
 <button id="padre">🏨 Padre Hotel</button>
 <button id="home" title="Return to Downtown (0)">⌖ Downtown</button>
@@ -287,6 +324,6 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=32" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./ui-layout.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=32" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
