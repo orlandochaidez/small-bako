@@ -394,24 +394,27 @@ function building(b){
  const a=screen(p[0].x+3,p[0].z+3);ctx.beginPath();ctx.moveTo(a.x+7,a.y+8);
  for(let i=1;i<p.length;i++){const q=screen(p[i].x+3,p[i].z+3);ctx.lineTo(q.x+7,q.y+8);}
  ctx.closePath();ctx.fillStyle='#56725b22';ctx.fill();
- const sideA=b.color,sideB=shade(sideA,-0.15);
+ const sideA=b.color,sideB=b._shade||shade(sideA,-0.15);
  for(let i=0;i<p.length;i++){
    const a=screen(p[i].x,p[i].z),bb=screen(p[(i+1)%p.length].x,p[(i+1)%p.length].z);
    const next=p[(i+1)%p.length];const depth=(next.x-p[i].x)+(next.z-p[i].z);
    ctx.beginPath();ctx.moveTo(a.x,a.y-baseShift);ctx.lineTo(bb.x,bb.y-baseShift);ctx.lineTo(bb.x,bb.y-zShift);ctx.lineTo(a.x,a.y-zShift);ctx.closePath();
    ctx.fillStyle=depth>0?sideA:sideB;ctx.fill();ctx.strokeStyle='#6c736751';ctx.lineWidth=.7;ctx.stroke();
-   facadeDetail(a,bb,b,i,zShift);
+   if(!fastFrame||b.kind==='landmark')facadeDetail(a,bb,b,i,zShift);
    // No invented murals or shop signs on actual mapped buildings.
  }
  drawTaggedRoof(b);
  // Keep mapped parking/civic illustrations. Avoid randomized solar, HVAC,
  // murals, or fabricated businesses when the goal is real-world accuracy.
- if(b.kind==='parking'||b.kind==='civic'||b.kind==='church')roofTypeDetail(b);
+ if(!fastFrame&&(b.kind==='parking'||b.kind==='civic'||b.kind==='church'))roofTypeDetail(b);
  drawLandmarkArchitecture(b);
 }
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
 function draw(){
- if(!needsDraw)return;needsDraw=false;
+ if(!needsDraw)return;
+ const startedAt=performance.now();needsDraw=false;
+ fastFrame=startedAt<interactionUntil&&!window.__smallBakoBaking;
+ renderCount++;if(fastFrame)fastRenderCount++;
  if(tilesAvailable && view.zoom<=BAKE_ZOOM*1.08 && !window.__smallBakoBaking){
    ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
    const scale=view.zoom/BAKE_ZOOM;
@@ -433,21 +436,44 @@ function draw(){
  ctx.restore();
  // OSM way vertices are real centerline geometry, but street edges are
  // indicative visual widths: avoid fabricating paint, lane stripes or crossings.
- for(const r of roads)route(r.p,r.w+3,'#ded9c8');
+ // Skip offscreen geometry with cached isometric bounds.
+ const shift=iso(-view.x,-view.z);
+ const sx=width/2+camera.offsetX+shift.x*view.zoom;
+ const sy=height/2+camera.offsetY+shift.y*view.zoom;
+ const nearbyRoads=roads.filter(r=>isVisible(r._bounds,sx,sy,100));
+ visibleRoads=nearbyRoads.length;
+ for(const r of nearbyRoads)route(r.p,r.w+3,'#ded9c8');
  if(selectedRoad)route(selectedRoad.p,selectedRoad.w+5,'#f0be55');
- for(const r of roads)route(r.p,r.w,r.color);
- streetLife();
- streetFurniture();
- const sorted=buildings.filter(b=>{
-  // Skip distant blocks when the mapped area grows south to Brundage.
-  // This leaves rooftop drawing and hit testing unchanged.
-  const p=screen(b.cx,b.cz,b.h*.5);
-  const pad=Math.max(240,view.zoom*145);
-  return p.x>-pad&&p.x<width+pad&&p.y>-pad&&p.y<height+pad;
- }).sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
- for(const b of sorted)building(b);
+ for(const r of nearbyRoads)route(r.p,r.w,r.color);
+ if(!fastFrame){streetLife();streetFurniture();}
+ const pad=Math.max(135,view.zoom*60);
+ visibleBuildings=0;
+ for(const b of orderedBuildings){
+  if(!isVisible(b._bounds,sx,sy,pad))continue;
+  building(b);visibleBuildings++;
+ }
+ paintMs=performance.now()-startedAt;
 }
-function update(){needsDraw=true;requestAnimationFrame(draw);window.dispatchEvent(new Event('small-bako-view-changed'));}
+function scheduleDraw(){
+ if(renderQueued)return;
+ renderQueued=true;
+ requestAnimationFrame(now=>{
+  renderQueued=false;
+  if(!needsDraw)return;
+  if(now<interactionUntil&&now-lastFrameAt<28){scheduleDraw();return;}
+  draw();lastFrameAt=now;
+ });
+}
+function update(){
+ needsDraw=true;scheduleDraw();
+ if(!viewNotifyQueued){
+  viewNotifyQueued=true;
+  requestAnimationFrame(()=>{
+   viewNotifyQueued=false;
+   window.dispatchEvent(new Event('small-bako-view-changed'));
+  });
+ }
+}
 function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;info.hidden=true;update();}
 function focusMapPosition(lat,lon,zoom,caption){
  const p=toWorld({lat,lon});
