@@ -10,6 +10,9 @@ on:
       - 'tiles/*.webp'
       - 'live.js'
       - 'compass.js'
+      - 'parcel-info.js'
+      - 'data/building-parcels.json'
+      - 'scripts/fetch_building_parcels.py'
       - 'illustrated.js'
       - 'time-lighting.js'
       - 'traffic.js'
@@ -52,11 +55,23 @@ jobs:
           node --check weather-effects.js
           node --check illustrated.js
           node --check compass.js
+          node --check parcel-info.js
           node --check scripts/bake_tiles.cjs
           node --check scripts/test_tile_artifacts.cjs
           node scripts/test_tile_artifacts.cjs
           node --check live.js
-          python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py scripts/fetch_transit_stops.py
+          python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py scripts/fetch_transit_stops.py scripts/fetch_building_parcels.py
+          python3 - <<'PY'
+          import json,re
+          d=json.load(open('data/building-parcels.json'))
+          assert d['matched_buildings']>=200
+          assert len(d['records'])==d['matched_buildings']
+          assert all(re.fullmatch(r'\d{8}',p['apn'])
+            for row in d['records'].values() for p in row['parcels'])
+          assert all('owner' not in p and 'mailing' not in p
+            for row in d['records'].values() for p in row['parcels'])
+          print('Verified official parcel matches:',d['matched_buildings'])
+          PY
           python3 - <<'PY'
           import json
           data=json.load(open('data/railways.json'))
