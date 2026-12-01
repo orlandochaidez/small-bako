@@ -10,7 +10,9 @@ const roofs=['#e7dfc8','#d8c5b2','#bfcfca','#e2c9ab','#c5c9bc','#dbd7c2'];
 const buildingModel=window.SmallBakoBuildingModel;
 const streetModel=window.SmallBakoStreetModel;
 const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
-let width=0,height=0,pixelRatio=1,roads=[],buildings=[],fox=null,needsDraw=true;
+let width=0,height=0,pixelRatio=1,roads=[],buildings=[],orderedBuildings=[],fox=null,needsDraw=true;
+let renderQueued=false,viewNotifyQueued=false,lastFrameAt=0,interactionUntil=0,settleTimer=0,fastFrame=false;
+let visibleBuildings=0,visibleRoads=0,renderCount=0,fastRenderCount=0,paintMs=0;
 let inspectingStreets=false,selectedRoad=null;
 // Prefer the current vector artwork until its pre-rendered tile atlas is regenerated.
 const USE_BAKED_TILES=false;
@@ -19,7 +21,33 @@ const tileImages=new Map();let tilesAvailable=false;
 const toWorld=p=>({x:(p.lon-origin.lon)*lonScale,z:-(p.lat-origin.lat)*latScale});
 const iso=(x,z,h=0)=>({x:(x-z)*0.70710678,y:(x+z)*0.40824829-h*0.82});
 function screen(x,z,h=0){const p=iso(x-view.x,z-view.z,h);return {x:width/2+camera.offsetX+p.x*view.zoom,y:height/2+camera.offsetY+p.y*view.zoom};}
-function resize(){pixelRatio=Math.min(window.devicePixelRatio||1,2);width=innerWidth;height=innerHeight;canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);needsDraw=true;}
+function resize(){
+ pixelRatio=Math.min(window.devicePixelRatio||1,1.5);
+ width=innerWidth;height=innerHeight;
+ canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);
+ canvas.style.width=width+'px';canvas.style.height=height+'px';
+ ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);needsDraw=true;
+}
+function isoBounds(points,h=0){
+ let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+ for(const p of points){
+  const x=(p.x-p.z)*.70710678,y=(p.x+p.z)*.40824829;
+  left=Math.min(left,x);right=Math.max(right,x);
+  top=Math.min(top,y-h*.82);bottom=Math.max(bottom,y);
+ }
+ return {left,right,top,bottom};
+}
+function isVisible(bounds,originX,originY,margin=70){
+ if(!bounds)return true;
+ const zoom=view.zoom;
+ return originX+bounds.right*zoom>=-margin&&originX+bounds.left*zoom<=width+margin&&
+  originY+bounds.bottom*zoom>=-margin&&originY+bounds.top*zoom<=height+margin;
+}
+function navigate(){
+ interactionUntil=performance.now()+165;
+ clearTimeout(settleTimer);
+ settleTimer=setTimeout(()=>{if(performance.now()>=interactionUntil)update();},185);
+}
 function shape(points,h=0){if(!points.length)return;const p=screen(points[0].x,points[0].z,h);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z,h);ctx.lineTo(q.x,q.y);}ctx.closePath();}
 function polygon(points,fill,stroke,weight=1){ctx.beginPath();shape(points);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}}
 function route(points,w,fill){if(points.length<2)return;ctx.beginPath();const p=screen(points[0].x,points[0].z);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z);ctx.lineTo(q.x,q.y);}ctx.lineWidth=Math.max(1,w*view.zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=fill;ctx.stroke();}
@@ -622,13 +650,13 @@ document.getElementById('export').onclick=()=>{draw();const a=document.createEle
 window.addEventListener('resize',()=>{resize();update();});
 async function load(){
  try{
-   const res=await fetch('./data/downtown.json',{cache:'no-store'});if(!res.ok)throw Error('Dataset HTTP '+res.status);
+   const res=await fetch('./data/downtown.json',{cache:'default'});if(!res.ok)throw Error('Dataset HTTP '+res.status);
    const json=await res.json();for(const element of json.elements||[]){
      if(!element.geometry)continue;const points=element.geometry.map(toWorld);const tags=element.tags||{};
      if(tags.highway){
        if(!streetModel)throw Error('Street model script failed to load');
        const road=streetModel.resolve(tags,points,element.id);
-       if(road)roads.push(road);
+       if(road){road._index=roads.length;road._bounds=isoBounds(road.p);roads.push(road);}
      }
      else if(tags.building&&points.length>=4){
        // Use actual OSM outlines, tagged height/levels, roof shape and colours.
@@ -638,11 +666,14 @@ async function load(){
        if(!b)continue;
        b.color=b.wall;
        b.estimated=b.heightSource!=='mapped height';
+        b._bounds=isoBounds(b.points,b.h+3);
+        b._shade=shade(b.color,-.15);
        buildings.push(b);
        if(b.id===59516616)fox=b;
      }
    }
    if(!buildings.length||!roads.length)throw Error('Geometry incomplete');
+    orderedBuildings=buildings.slice().sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
    const surveyed=buildings.filter(b=>b.heightSource==='mapped height').length;
    const floorMapped=buildings.filter(b=>b.heightSource==='mapped floors').length;
    status.textContent='OSM buildings '+buildings.length+' · heights: '+surveyed+' tagged, '+floorMapped+' floor-based, others estimated';
@@ -659,7 +690,13 @@ async function load(){
      window.__smallBakoBaking=false;needsDraw=true;draw();
      return image;
    };
-   window.smallBakoTrafficState=()=>({roads,buildings,zoom:view.zoom,project:screen,ready:true});
+   const sharedView={roads,buildings,zoom:view.zoom,project:screen,ready:true};
+    window.smallBakoTrafficState=()=>{sharedView.zoom=view.zoom;return sharedView;};
+    window.smallBakoRenderStats=()=>({
+     roadsTotal:roads.length,buildingsTotal:buildings.length,
+     visibleRoads,visibleBuildings,renderCount,fastRenderCount,
+     lastDrawMs:Math.round(paintMs*10)/10,dpr:pixelRatio,zoom:view.zoom
+    });
    window.dispatchEvent(new Event('small-bako-roads-ready'));
    if(USE_BAKED_TILES&&!new URLSearchParams(location.search).has('bake'))loadTiles();
  }catch(error){status.textContent='Map unavailable: '+error.message+' · Try reloading';console.error(error);}
