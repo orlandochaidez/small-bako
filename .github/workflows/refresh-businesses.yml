@@ -1,0 +1,37 @@
+name: Map real Bakersfield businesses
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/fetch_businesses.py'
+      - '.github/workflows/refresh-businesses.yml'
+permissions:
+  contents: write
+concurrency:
+  group: small-bako-business-data
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Extract named real-world places from OSM
+        run: python scripts/fetch_businesses.py
+      - name: Commit locations (not fabricated)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/businesses.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish named Bakersfield business locations from OpenStreetMap"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
