@@ -107,6 +107,23 @@ def fetch_city_lines():
     if len(results)<100:raise RuntimeError(f"Too few City GIS roads: {len(results)}")
     return results
 
+
+def diagnose_city_gis():
+    probes=[
+        {"where":"1=1","returnCountOnly":"true","f":"json"},
+        {"where":"1=1","outFields":"OBJECTID,NAME","returnGeometry":"false","resultRecordCount":"1","f":"json"},
+        {"where":"1=1","outFields":"*","returnGeometry":"true","resultRecordCount":"1","f":"json"},
+        {"where":"1=1","geometry":f"{WEST},{SOUTH},{EAST},{NORTH}","geometryType":"esriGeometryEnvelope","inSR":"4326","outFields":"*","returnGeometry":"true","resultRecordCount":"3","f":"json"},
+    ]
+    for i,params in enumerate(probes):
+        try:
+            url=CITY_URL+"?"+urllib.parse.urlencode(params)
+            req=urllib.request.Request(url,headers={"User-Agent":"SmallBakoStreetQA/1.1"})
+            with urllib.request.urlopen(req,timeout=20) as resp:data=json.load(resp)
+            print(f"City GIS diagnostic {i+1}:",str({k:v for k,v in data.items() if k not in ("features","fields")})[:350],"features",len(data.get("features",[])),flush=True)
+        except Exception as exc:
+            print(f"City GIS diagnostic {i+1} failed:",str(exc)[:200],flush=True)
+
 def make_grid(city):
     cell=90.0
     cells=collections.defaultdict(list)
@@ -221,6 +238,7 @@ def audit():
         }
     except Exception as error:
         print("City GIS comparison unavailable:",error,flush=True)
+        diagnose_city_gis()
         report["city_comparison"]={
             "status":"unavailable","reason":str(error)[:260],
             "city_gis_source":CITY_URL.rsplit("/query",1)[0],
