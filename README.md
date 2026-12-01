@@ -11,6 +11,11 @@ In GitHub repository **Settings → Pages**, choose **Deploy from a branch**, br
 ## Controls
 Left-drag pans; right-drag rotates; scroll/pinch zooms. Buttons reset the camera, reload data, and toggle simulated cars.
 
+## v0.6 miniature architecture
+- Procedurally place storefront awnings and doors, ground-floor display windows, façade trim, and simple parapet lips on selected buildings.
+- Share geometry and batch repeated details with GPU instancing; layouts are illustrative and derived from OSM footprints, not verified façade measurements.
+- Fox Theater location, OSM geometry, building picking, traffic toggle, and orthographic camera are retained.
+
 ## v0.5 miniature city visual system
 - Orthographic isometric-style camera with zoom controls and responsive framing.
 - Soft warm fill lighting, pastel roofs, shared building material palettes and merged rooftop/silhouette outline geometry.
