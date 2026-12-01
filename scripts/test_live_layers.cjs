@@ -30,6 +30,29 @@ const {chromium}=require('playwright');
   await page.locator('#businessFavorites').check();
   if(await page.locator('#businessList .businessItem').count()!==1)throw Error('Saved places filter broken');
   await page.locator('#businessFavorites').uncheck();
+  await page.locator('#storefrontTour').click();
+  await page.waitForFunction(()=>window.smallBakoStorefrontState?.().visible>0,{timeout:12000});
+  const storefronts=await page.evaluate(()=>window.smallBakoStorefrontState());
+  if(!storefronts.artEnabled||!storefronts.cards.some(c=>c.name==='Padre Hotel'&&c.buildingId===59480517))
+   throw Error('A mapped building-linked Padre storefront was not drawn: '+JSON.stringify(storefronts));
+  const card=storefronts.cards.find(c=>c.name==='Padre Hotel');
+  const hasArtwork=await page.evaluate(({x,y})=>{
+   const c=document.getElementById('businessLayer');
+   const context=c.getContext('2d');
+   const scale=c.width/innerWidth;
+   const pixel=context.getImageData(Math.round(x*scale),Math.round(y*scale),1,1).data;
+   return pixel[3]>0;
+  },{x:card.box.x+card.box.w/2,y:card.box.y+8});
+  if(!hasArtwork)throw Error('Miniature storefront was not actually painted on the map canvas');
+  // The transparent business canvas allows click-through to the base map.
+  await page.mouse.click(card.box.x+card.box.w/2,card.box.y+card.box.h/2);
+  if(!(await page.locator('#businessDetail').innerText()).includes('Padre Hotel'))
+   throw Error('Clicking an illustrated storefront did not open the mapped business');
+  await page.locator('#storefrontToggle').uncheck();
+  await page.waitForFunction(()=>window.smallBakoStorefrontState?.().visible===0,{timeout:5000});
+  await page.locator('#storefrontToggle').check();
+  await page.waitForFunction(()=>window.smallBakoStorefrontState?.().visible>0,{timeout:5000});
+  console.log('Illustrated signs:',storefronts.visible,'building matches:',storefronts.matchedBuildings);
   await page.locator('#businessFilter').selectOption('all');
   await page.locator('#businessSearch').fill('');
   const download=page.waitForEvent('download');
