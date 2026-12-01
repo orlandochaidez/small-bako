@@ -57,7 +57,20 @@ const {chromium}=require('playwright');
   // A completed v5 bake must render actual images without downloading the
   // whole 70-tile atlas. The page still has vector fallback for older v4 builds.
   const tileManifest=require('../tiles/manifest.json');
-  if(tileManifest.version===5){
+  const {createHash}=require('node:crypto');
+  const {readFileSync}=require('node:fs');
+  const hash=createHash('sha256');
+  for(const file of ['data/downtown.json','illustrated.js','building-model.js','street-model.js'])
+   hash.update(file+'\0').update(readFileSync(file));
+  const mapData=JSON.parse(readFileSync('data/downtown.json','utf8'));
+  const cityCount=mapData.small_bako_building_sources?.city_gis_buildings||0;
+  const atlasMatches=tileManifest.version===5&&tileManifest.sourceHash===hash.digest('hex')&&
+   (tileManifest.cityBuildings||0)===cityCount;
+  const geometry=await page.evaluate(()=>window.smallBakoRenderStats());
+  if(geometry.cityBuildings!==cityCount||geometry.buildingsTotal<3700+cityCount)
+   throw Error('City GIS buildings were not loaded into the real isometric geometry: '+JSON.stringify(geometry));
+  console.log('Real buildings:',geometry.buildingsTotal,'including',cityCount,'official city GIS footprints');
+  if(atlasMatches){
    await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
    const startTiles=await page.evaluate(()=>window.smallBakoTileState());
    if(startTiles.visibleTiles<1||startTiles.frameCount<1||startTiles.loadedTiles>=70)
@@ -75,7 +88,7 @@ const {chromium}=require('playwright');
    await page.locator('#home').click();
    console.log('PASS: Lazy WebP atlas shows downtown, Brundage and full corridor');
   }else{
-   console.log('Pre-bake fallback test: v4 atlas correctly leaves the OSM vector map active');
+   console.log('Atlas is rebuilding; current OSM + city GIS geometry renders as vectors until new WebP imagery passes validation');
   }
 
   // Performance regression: fast pan/zoom keeps OSM coordinates but draws
