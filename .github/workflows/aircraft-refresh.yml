@@ -1,0 +1,54 @@
+name: Refresh aircraft positions
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    paths:
+      - 'scripts/fetch_aircraft.py'
+      - '.github/workflows/aircraft-refresh.yml'
+permissions:
+  contents: write
+concurrency:
+  group: small-bako-aircraft-feed
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Fetch real Bakersfield aircraft observations
+        run: python scripts/fetch_aircraft.py
+        env:
+          AIRCRAFT_OUTPUT: /tmp/small-bako-aircraft.json
+      - name: Publish to separate aircraft-feed branch (no Pages rebuilds)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin aircraft-feed >/dev/null; then
+            git fetch origin aircraft-feed
+            git switch -C aircraft-feed FETCH_HEAD
+          else
+            git switch --orphan aircraft-feed
+            git rm -rf --quiet . || true
+          fi
+          mkdir -p data
+          cp /tmp/small-bako-aircraft.json data/live-aircraft.json
+          git add data/live-aircraft.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update aircraft observations near Bakersfield"
+          for attempt in 1 2 3 4; do
+            if git push origin HEAD:aircraft-feed; then exit 0; fi
+            git fetch origin aircraft-feed
+            git rebase origin/aircraft-feed
+            sleep 2
+          done
+          exit 1
