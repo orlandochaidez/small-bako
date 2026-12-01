@@ -32,7 +32,6 @@ jobs:
         with:
           ref: main
           persist-credentials: true
-          ref: main
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
