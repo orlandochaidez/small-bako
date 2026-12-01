@@ -72,6 +72,15 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 #businessList .businessItem{font-size:11px;text-align:left;box-shadow:none;border:1px solid #d1ddd0;padding:7px 9px;background:#f9f9f0}
 #businessDetail{font-size:11px;margin:10px 0 0;padding:10px;background:#e6efe7;border-radius:9px}
 #businessDetail[hidden]{display:none}
+.businessListRow{display:flex;gap:5px;align-items:center}
+.businessListRow .businessItem{flex:1;min-width:0;overflow-wrap:anywhere}
+#businessList .businessStar{width:34px;flex:0 0 34px;padding:6px 4px;min-height:31px;font-size:17px;box-shadow:none}
+.businessExtras{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:7px 0 2px;font-size:11px}
+.businessExtras label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#businessExport{font-size:10px;padding:6px 9px;box-shadow:none;margin-left:auto}
+.businessLinks{display:flex;gap:9px;flex-wrap:wrap;margin:9px 0;line-height:1.7}
+.businessLinks a{font-size:11px;font-weight:700}
+.businessSave{font-size:11px;padding:6px 9px;box-shadow:none}
 .businessNote{font-size:10px;color:#738075;margin:8px 0 0}
 @media(max-width:800px){#businessPanel{right:8px;top:132px;bottom:auto;max-height:40vh;width:280px}}
 </style>
@@ -138,10 +147,11 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
       <option value="culture">Culture</option><option value="civic">Civic</option>
     </select>
   </div>
+  <div class="businessExtras"><label><input type="checkbox" id="businessFavorites"> ★ Saved only</label><button type="button" id="businessExport" title="Download filtered places as CSV">↓ Export CSV</button></div>
   <div id="businessCount">Click Businesses to load mapped places.</div>
   <div id="businessList"></div>
   <div id="businessDetail" hidden></div>
-  <p class="businessNote">Names and coordinates from OpenStreetMap · Listings may be outdated or incomplete · No verified hours or ratings.</p>
+  <p class="businessNote">Mapped OpenStreetMap + Overture locations · May include errors or closed businesses · No independently verified hours, ratings, or storefront signs.</p>
 </section>
 <div id="info" hidden></div>
 <nav>
