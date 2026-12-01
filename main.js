@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const scene=new T.Scene();scene.background=new T.Color('#d9e9df');
-const camera=new T.PerspectiveCamera(45,innerWidth/innerHeight,1,3000);camera.position.set(350,420,420);
+const camera=new T.PerspectiveCamera(45,innerWidth/innerHeight,1,3000);camera.position.set(240,320,310);camera.lookAt(0,0,0);
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;document.querySelector('#view').append(renderer.domElement);
-const ctl=new OrbitControls(camera,renderer.domElement);ctl.enableDamping=true;ctl.mouseButtons.LEFT=T.MOUSE.PAN;ctl.mouseButtons.RIGHT=T.MOUSE.ROTATE;ctl.maxPolarAngle=1.45;ctl.minDistance=60;ctl.maxDistance=1300;
+const ctl=new OrbitControls(camera,renderer.domElement);ctl.target.set(0,0,0);ctl.update();ctl.enableDamping=true;ctl.mouseButtons.LEFT=T.MOUSE.PAN;ctl.mouseButtons.RIGHT=T.MOUSE.ROTATE;ctl.maxPolarAngle=1.45;ctl.minDistance=60;ctl.maxDistance=1300;
 scene.add(new T.HemisphereLight(0xffffff,0x9bb38d,2.4));const sun=new T.DirectionalLight(0xffedcc,2.4);sun.position.set(-250,450,180);scene.add(sun);
 const ground=new T.Mesh(new T.PlaneGeometry(2200,2200),new T.MeshLambertMaterial({color:0xb4d5a7}));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
 const world=new T.Group(),traffic=new T.Group();scene.add(world,traffic);
@@ -20,7 +20,32 @@ function demo(){for(let i=-5;i<=5;i++){road([new T.Vector2(i*80,-500),new T.Vect
 function makeCars(){clear(traffic);cars=[];roads.filter(r=>r.length>1).slice(0,75).forEach((points,i)=>{const m=new T.Group();const body=new T.Mesh(new T.BoxGeometry(4,2,7),mat(['#e7a75e','#f6f0dc','#db7772','#79b7bb'][i%4]));body.position.y=2;const roof=new T.Mesh(new T.BoxGeometry(3,1.5,3),mat('#c6dce0'));roof.position.y=3.6;m.add(body,roof);traffic.add(m);cars.push({m,points,t:(i*.173)%1,speed:.00003+i%5*.000009})})}
 function render(elements){let buildings=0;for(const e of elements){if(!e.geometry)continue;const p=e.geometry.map(pt),t=e.tags||{};if(t.highway)road(p,t.highway==='primary'?15:t.highway==='service'?6:10);else if(t.building){let h=parseFloat(t.height)||parseFloat(t['building:levels'])*3.2||8+e.id%23;building(p,Math.min(90,h),t.name||'Downtown building',colors[e.id%colors.length]);buildings++}}if(!buildings||!roads.length)throw Error('Incomplete map data');for(let i=0;i<65;i++)tree(Math.sin(i*73)*490,Math.cos(i*31)*490);return buildings}
 const query='[out:json][timeout:35];(way["building"](35.3690,-119.0265,35.3792,-119.0115);way["highway"~"^(primary|secondary|tertiary|residential|service|unclassified|living_street|pedestrian)$"](35.3690,-119.0265,35.3792,-119.0115););out geom;';
-async function load(){clear(world);clear(traffic);roads=[];cars=[];document.querySelector('#status').textContent='Loading real downtown geometry…';try{let data;for(const endpoint of ['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter']){try{const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),13000);const r=await fetch(endpoint,{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:abort.signal});clearTimeout(timer);if(r.ok){data=await r.json();break}}catch(e){console.warn(e)}}if(!data?.elements?.length)throw Error('OSM service unavailable');const count=render(data.elements);document.querySelector('#status').textContent='Real OSM geometry: '+count+' buildings · '+roads.length+' roads';}catch(e){console.warn(e);clear(world);roads=[];demo();document.querySelector('#status').textContent='Illustrative demo grid (OSM unavailable). Click Reload to retry.'}makeCars()}
-document.querySelector('#retry').onclick=load;document.querySelector('#reset').onclick=()=>{camera.position.set(350,420,420);ctl.target.set(0,0,0);ctl.update()};document.querySelector('#cars').onclick=e=>{traffic.visible=!traffic.visible;e.target.textContent=traffic.visible?'🚙 Hide cars':'🚙 Show cars'};document.querySelector('#plus').onclick=()=>{camera.position.sub(ctl.target).multiplyScalar(.8).add(ctl.target)};document.querySelector('#minus').onclick=()=>{camera.position.sub(ctl.target).multiplyScalar(1.25).add(ctl.target)};
+function showDemo(message){clear(world);clear(traffic);roads=[];cars=[];demo();makeCars();document.querySelector('#status').textContent=message}
+async function load(){
+  showDemo('Showing starter miniature while real downtown map loads…');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try{
+    const endpoints=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
+    let data=null;
+    for(const endpoint of endpoints){
+      try{
+        const response=await fetch(endpoint,{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:controller.signal});
+        if(response.ok){data=await response.json();break}
+      }catch(err){console.warn('OSM endpoint failed',err)}
+    }
+    if(!data?.elements?.length)throw Error('OpenStreetMap API unavailable');
+    clear(world);clear(traffic);roads=[];cars=[];
+    const count=render(data.elements);
+    makeCars();
+    document.querySelector('#status').textContent='Real downtown data: '+count+' buildings · '+roads.length+' roads';
+  }catch(err){
+    console.warn('Keeping starter city',err);
+    showDemo('Starter city visible — real OSM data unavailable. Retry later.');
+  }finally{clearTimeout(timeout)}
+}
+window.addEventListener('error',e=>{document.querySelector('#status').textContent='Map error: '+e.message});
+
+document.querySelector('#retry').onclick=load;document.querySelector('#reset').onclick=()=>{camera.position.set(240,320,310);ctl.target.set(0,0,0);ctl.update()};document.querySelector('#cars').onclick=e=>{traffic.visible=!traffic.visible;e.target.textContent=traffic.visible?'🚙 Hide cars':'🚙 Show cars'};document.querySelector('#plus').onclick=()=>{camera.position.sub(ctl.target).multiplyScalar(.8).add(ctl.target)};document.querySelector('#minus').onclick=()=>{camera.position.sub(ctl.target).multiplyScalar(1.25).add(ctl.target)};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let prev=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min(now-prev,50);prev=now;if(traffic.visible)for(const c of cars){c.t=(c.t+dt*c.speed)%1;const f=(c.points.length-1)*c.t,i=Math.min(Math.floor(f),c.points.length-2),a=c.points[i],b=c.points[i+1],q=f-i;c.m.position.set(a.x+(b.x-a.x)*q,0,a.y+(b.y-a.y)*q);c.m.rotation.y=Math.atan2(b.x-a.x,b.y-a.y)}ctl.update();renderer.render(scene,camera)}requestAnimationFrame(frame);load();
