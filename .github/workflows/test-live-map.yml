@@ -13,6 +13,10 @@ on:
       - 'ui-layout.js'
       - 'scripts/test_ui_layout.cjs'
       - 'parcel-info.js'
+      - 'search.js'
+      - 'street-details.js'
+      - 'scripts/test_search_street.cjs'
+      - 'data/street-details.json'
       - 'data/building-parcels.json'
       - 'scripts/fetch_building_parcels.py'
       - 'illustrated.js'
@@ -60,6 +64,9 @@ jobs:
           node --check ui-layout.js
           node --check scripts/test_ui_layout.cjs
           node --check parcel-info.js
+          node --check search.js
+          node --check street-details.js
+          node --check scripts/test_search_street.cjs
           node --check scripts/bake_tiles.cjs
           node --check scripts/test_tile_artifacts.cjs
           node scripts/test_tile_artifacts.cjs
@@ -97,6 +104,7 @@ jobs:
           done
           node scripts/test_live_layers.cjs
           node scripts/test_ui_layout.cjs
+          node scripts/test_search_street.cjs
       - name: Print server errors if test fails
         if: failure()
         run: cat /tmp/small-bako-browser-test-http.log || true
