@@ -1,10 +1,19 @@
 {
   "type": "small-bako-illustrated",
-  "version": 4,
+  "version": 5,
   "tileSize": 768,
-  "columns": 4,
-  "rows": 4,
-  "zoom": 2,
+  "columns": 10,
+  "rows": 7,
+  "zoom": 1.6,
+  "format": "webp",
+  "sourceHash": "ac06dd9d9282ca3b4b12f5f43642ad382c91a67aabacd1da5c7e0578645424b6",
+  "sourceFiles": [
+    "data/downtown.json",
+    "illustrated.js",
+    "building-model.js",
+    "street-model.js"
+  ],
+  "coverage": "Downtown Bakersfield to Brundage Lane",
   "source": "OpenStreetMap contributors",
   "licenseNotice": "© OpenStreetMap contributors · ODbL"
 }
