@@ -417,24 +417,93 @@ function building(b){
  drawLandmarkArchitecture(b);
 }
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
+// Tile coordinates share the original isometric origin. Drawing from a static
+// atlas needs only a few drawImage calls, while all overlays keep projecting
+// into their usual accurate OSM screen positions.
+function tileViewport(){
+ const scale=view.zoom/BAKE_ZOOM,span=TILE_SIZE*scale;
+ const shift=iso(-view.x,-view.z);
+ const left=width/2+camera.offsetX+shift.x*view.zoom-TILE_COLS*TILE_SIZE*scale/2;
+ const top=height/2+camera.offsetY+shift.y*view.zoom-TILE_ROWS*TILE_SIZE*scale/2;
+ // Never show an empty edge. The vector renderer handles out-of-atlas views.
+ if(left>0||top>0||left+TILE_COLS*span<width||top+TILE_ROWS*span<height)return null;
+ const firstCol=Math.max(0,Math.floor((0-left)/span));
+ const lastCol=Math.min(TILE_COLS-1,Math.floor((width-.001-left)/span));
+ const firstRow=Math.max(0,Math.floor((0-top)/span));
+ const lastRow=Math.min(TILE_ROWS-1,Math.floor((height-.001-top)/span));
+ const needed=[];
+ for(let row=firstRow;row<=lastRow;row++){
+  for(let col=firstCol;col<=lastCol;col++){
+   needed.push({key:col+','+row,row,col,x:left+col*span,y:top+row*span});
+  }
+ }
+ // Download center-visible tiles first, then fill the viewport around them.
+ needed.sort((a,b)=>{
+  const da=Math.hypot(a.x+span/2-width/2,a.y+span/2-height/2);
+  const db=Math.hypot(b.x+span/2-width/2,b.y+span/2-height/2);
+  return da-db;
+ });
+ return {needed,span};
+}
+function requestTile(entry){
+ if(tileImages.has(entry.key)||tilePending.has(entry.key)||tileFailed.has(entry.key)||
+    tileInFlight>=TILE_CONCURRENT_LOADS)return;
+ tilePending.add(entry.key);tileInFlight++;tileRequests++;
+ const img=new Image();img.decoding='async';
+ const settled=()=>{
+  tilePending.delete(entry.key);tileInFlight--;
+  if(!document.hidden)update();
+ };
+ img.onload=()=>{
+  if(img.naturalWidth!==TILE_SIZE||img.naturalHeight!==TILE_SIZE){
+   tileFailed.add(entry.key);settled();return;
+  }
+  tileImages.set(entry.key,img);
+  // Keep a bounded set of decoded bitmap tiles. Unloaded images can be
+  // requested again and remain in the browser HTTP cache.
+  const maxCache=Math.max(TILE_CACHE_LIMIT,activeTiles+6);
+  while(tileImages.size>maxCache){
+   const oldest=tileImages.keys().next().value;
+   tileImages.delete(oldest);
+  }
+  settled();
+ };
+ img.onerror=()=>{tileFailed.add(entry.key);settled();};
+ img.src='./tiles/'+entry.row+'-'+entry.col+'.webp?v='+TILE_VERSION;
+}
+function paintTiles(){
+ if(!tilesAvailable||view.zoom>TILE_ZOOM_LIMIT||window.__smallBakoBaking)return false;
+ const viewport=tileViewport();
+ if(!viewport){tileMode='out-of-atlas';activeTiles=0;return false;}
+ const {needed,span}=viewport;
+ activeTiles=needed.length;
+ for(const tile of needed)if(!tileImages.has(tile.key))requestTile(tile);
+ if(!needed.every(tile=>tileImages.has(tile.key))){
+  tileMode='loading';tileFallbackFrames++;return false;
+ }
+ ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
+ ctx.imageSmoothingEnabled=true;
+ ctx.imageSmoothingQuality='high';
+ for(const tile of needed){
+  const img=tileImages.get(tile.key);
+  // Refresh LRU while the user navigates between downtown and Brundage.
+  tileImages.delete(tile.key);tileImages.set(tile.key,img);
+  ctx.drawImage(img,tile.x,tile.y,span+.15,span+.15);
+ }
+ // Street Check highlights remain live on top of the pre-rendered streets.
+ if(selectedRoad)route(selectedRoad.p,selectedRoad.w+5,'#f0be55');
+ tileMode='tiles';tileFrames++;
+ visibleBuildings=0;visibleRoads=0;
+ return true;
+}
 function draw(){
  if(!needsDraw)return;
  const startedAt=performance.now();needsDraw=false;
  fastFrame=startedAt<interactionUntil&&!window.__smallBakoBaking;
  renderCount++;if(fastFrame)fastRenderCount++;
- if(tilesAvailable && view.zoom<=BAKE_ZOOM*1.08 && !window.__smallBakoBaking){
-   ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
-   const scale=view.zoom/BAKE_ZOOM;
-   const originShift=iso(-view.x,-view.z);
-   // Baked tile (0,0) starts half an atlas to the upper left of the map origin.
-   for(let row=0;row<TILE_ROWS;row++)for(let col=0;col<TILE_COLS;col++){
-     const img=tileImages.get(col+','+row);if(!img)continue;
-     const x=width/2+camera.offsetX+originShift.x*view.zoom+(col*TILE_SIZE-TILE_COLS*TILE_SIZE/2)*scale;
-     const y=height/2+camera.offsetY+originShift.y*view.zoom+(row*TILE_SIZE-TILE_ROWS*TILE_SIZE/2)*scale;
-     const size=TILE_SIZE*scale;
-     if(x+size>=0&&y+size>=0&&x<=width&&y<=height)ctx.drawImage(img,x,y,size+.12,size+.12);
-   }
-   return;
+ if(paintTiles()){paintMs=performance.now()-startedAt;return;}
+ if(!tilesAvailable||view.zoom>TILE_ZOOM_LIMIT||window.__smallBakoBaking){
+  tileMode='vector';activeTiles=0;
  }
  ctx.clearRect(0,0,width,height);ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
  ctx.save();ctx.fillStyle='#e0e8d0';ctx.globalAlpha=.4;
