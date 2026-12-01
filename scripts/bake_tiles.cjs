@@ -7,6 +7,8 @@ const {mkdirSync,writeFileSync,readFileSync}=require('node:fs');
 const {createHash}=require('node:crypto');
 const {join}=require('node:path');
 const SIZE=768,COLS=10,ROWS=7,ZOOM=1.6,VERSION=5;
+const mapData=JSON.parse(readFileSync('data/downtown.json','utf8'));
+const cityBuildings=Number(mapData.small_bako_building_sources?.city_gis_buildings||0);
 const files=['data/downtown.json','illustrated.js','building-model.js','street-model.js'];
 const sourceHash=createHash('sha256');
 for(const file of files)sourceHash.update(file+'\0').update(readFileSync(file));
@@ -41,13 +43,13 @@ const fingerprint=sourceHash.digest('hex');
   if(errors.length)throw Error('Canvas bake errors: '+errors.join(' | '));
   const manifest={
    type:'small-bako-illustrated',version:VERSION,
-   tileSize:SIZE,columns:COLS,rows:ROWS,zoom:ZOOM,format:'webp',
+   tileSize:SIZE,columns:COLS,rows:ROWS,zoom:ZOOM,format:'webp',cityBuildings,
    sourceHash:fingerprint,sourceFiles:files,
    coverage:'Downtown Bakersfield to Brundage Lane',
    source:'OpenStreetMap contributors',licenseNotice:'© OpenStreetMap contributors · ODbL',
   };
   writeFileSync(join(folder,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   console.log('PASS:',ROWS*COLS,'tiles covering the Small Bako corridor,',Math.round(bytes/1024/1024*10)/10,
-   'MiB compressed; input SHA-256',fingerprint.slice(0,16));
+   'MiB compressed; City GIS buildings:',cityBuildings,'; input SHA-256',fingerprint.slice(0,16));
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
