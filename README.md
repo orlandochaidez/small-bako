@@ -46,6 +46,12 @@ The optional `google-3d.html` viewer includes a basic world editor. After Google
 
 The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
 
+## Geographic compass for isometric navigation
+
+A small, always-on 🧭 compass rose floats on the map with **N/E/S/W** labels. The map uses a fixed isometric projection rather than a north-up plan view: geographic north projects **up and right, approximately 60° clockwise from screen up**. The needle and all four cardinal labels are positioned by the same coordinate transform that projects OSM street and building data, so they stay accurate while panning and zooming. Clicking the compass opens a short explanation; click again or press Escape to close. The widget scales down on narrow screens and is keyboard accessible.
+
+This is a **map orientation indicator only**—it does not use the device magnetometer, GPS heading, or rotate the map. Its independent overlay does not become part of pre-rendered tile artwork, and changing it does not require rebaking the map. `window.smallBakoCompassState()` provides the calculated north angle for browser tests.
+
 ## Full-corridor pre-rendered map tiles (v5)
 
 The main illustrated map now prefers a **70-tile WebP atlas (10 columns × 7 rows, 768 px each, baked at 1.6x)** covering the actual OSM mapped area from Downtown Bakersfield through Brundage Lane. Tile images are drawings produced by our own Canvas map renderer from OpenStreetMap geometry; not satellite imagery, commercial aerial photos, or inferred live building observations.
