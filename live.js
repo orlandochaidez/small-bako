@@ -68,6 +68,14 @@ async function getWeather(){
  const data=await loadJson(weatherEndpoint),c=data.current,d=data.daily;
  if(!c||!Number.isFinite(c.temperature_2m))throw Error('Missing weather values');
  const day=c.is_day===1;
+ if(typeof d?.sunrise?.[0]==='string'&&typeof d?.sunset?.[0]==='string'){
+  window.smallBakoSunTimes={
+   date:String(d.time?.[0]||c.time?.slice(0,10)||''),
+   sunrise:d.sunrise[0],sunset:d.sunset[0],
+   source:'Open-Meteo sunrise/sunset estimate',refreshedAt:Date.now()
+  };
+  window.dispatchEvent(new Event('small-bako-sun-changed'));
+ }
  const [icon,description]=weatherDescription(c.weather_code,day);
  show('weatherIcon',icon);
  show('weatherTemp',String(round(c.temperature_2m))+'°');
