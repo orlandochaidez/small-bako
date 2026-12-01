@@ -13,7 +13,7 @@ const asphalt=mat('#68777c'),sidewalk=mat('#e2d5bd'),lanePaint=mat('#f6e5bb'),ro
 const origin=[35.3741,-119.0192],latScale=111132,lonScale=111320*Math.cos(origin[0]*Math.PI/180);
 const pt=g=>new T.Vector2((g.lon-origin[1])*lonScale,-(g.lat-origin[0])*latScale);
 let roads=[],cars=[];
-function clear(g){while(g.children.length){const obj=g.children[0];g.remove(obj);obj.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())})}}
+function clear(g){while(g.children.length){const obj=g.children[0];g.remove(obj);obj.traverse(o=>{o.geometry?.dispose();})}}
 function road(points,width=10){
   roads.push(points);
   for(let i=1;i<points.length;i++){
@@ -55,6 +55,51 @@ function building(points,h,name,color){
       unit.position.set((minX+maxX)/2,h+1.5,(minZ+maxZ)/2);
       world.add(unit);
     }
+  }
+}
+const glass=mat('#658d9a'),frameMaterial=mat('#f4e8d2'),theaterRed=mat('#a54e4a'),theaterGold=mat('#e9c679');
+function boxPart(parent,w,h,d,x,y,z,material){
+  const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+}
+function labelSprite(message){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff4d9';ctx.fillRect(0,0,512,128);
+  ctx.strokeStyle='#b77c58';ctx.lineWidth=9;ctx.strokeRect(6,6,500,116);
+  ctx.fillStyle='#683d36';ctx.font='bold 48px system-ui';ctx.textAlign='center';
+  ctx.fillText(message,256,82);
+  const texture=new T.CanvasTexture(canvas);
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));
+  sprite.scale.set(43,11,1);return sprite;
+}
+function foxTheater(points,h){
+  // The location and footprint come from OSM way 59516616.
+  // The façade and marquee are an artistic interpretation, not a surveyed 3D model.
+  const xs=points.map(p=>p.x),zs=points.map(p=>p.y);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+  const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+  const frontage=Math.min(24,maxX-minX-2);
+  if(frontage<5)return;
+  boxPart(world,frontage,Math.min(h,13),1.3,cx,Math.min(h,13)/2+.2,minZ-.7,frameMaterial);
+  for(let i=-2;i<=2;i++)boxPart(world,2.5,5,.5,cx+i*frontage/6,4,minZ-1.55,glass);
+  boxPart(world,frontage+3,1.7,4,cx,8.2,minZ-3.3,theaterRed);
+  boxPart(world,frontage+4,.6,4.3,cx,9.2,minZ-3.3,theaterGold);
+  const sign=labelSprite('FOX THEATER');
+  sign.position.set(cx,16,minZ-4.2);world.add(sign);
+}
+function windows(points,h,id){
+  if(h<9||id%3!==0)return;
+  // Simple repeating windows on one street-facing edge; limit to keep the scene fast.
+  const a=points[0],b=points[1];if(!b)return;
+  const length=a.distanceTo(b);if(length<12)return;
+  const count=Math.min(7,Math.floor(length/6)),floors=Math.min(7,Math.floor(h/4));
+  const dx=(b.x-a.x)/length,dz=(b.y-a.y)/length;
+  const normalX=-dz,normalZ=dx;
+  for(let floor=1;floor<=floors;floor++)for(let k=1;k<=count;k++){
+    const t=k/(count+1),x=a.x+(b.x-a.x)*t,z=a.y+(b.y-a.y)*t;
+    const pane=boxPart(world,2.2,1.9,.18,x+normalX*.22,floor*3.6,z+normalZ*.22,glass);
+    pane.rotation.y=Math.atan2(dx,dz);
   }
 }
 function tree(x,z){const stem=new T.Mesh(new T.CylinderGeometry(.45,.65,3,5),mat('#927756'));stem.position.set(x,1.5,z);const top=new T.Mesh(new T.IcosahedronGeometry(3.4,0),mat('#5a9f72'));top.position.set(x,5,z);world.add(stem,top)}
