@@ -9,6 +9,8 @@ const palette=['#e8bda1','#e0d6b1','#a9c8be','#edc8b9','#cbd8ac','#e7d8be','#d2b
 const roofs=['#e7dfc8','#d8c5b2','#bfcfca','#e2c9ab','#c5c9bc','#dbd7c2'];
 const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
 let width=0,height=0,pixelRatio=1,roads=[],buildings=[],fox=null,drag=null,pinchDistance=0,needsDraw=true;
+const TILE_SIZE=768, TILE_COLS=4, TILE_ROWS=4, BAKE_ZOOM=2;
+const tileImages=new Map();let tilesAvailable=false;
 const toWorld=p=>({x:(p.lon-origin.lon)*lonScale,z:-(p.lat-origin.lat)*latScale});
 const iso=(x,z,h=0)=>({x:(x-z)*0.70710678,y:(x+z)*0.40824829-h*0.82});
 function screen(x,z,h=0){const p=iso(x-view.x,z-view.z,h);return {x:width/2+camera.offsetX+p.x*view.zoom,y:height/2+camera.offsetY+p.y*view.zoom};}
@@ -51,6 +53,19 @@ function building(b){
 function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
 function draw(){
  if(!needsDraw)return;needsDraw=false;
+ if(tilesAvailable && view.zoom<=BAKE_ZOOM*1.08 && !window.__smallBakoBaking){
+   ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
+   const scale=view.zoom/BAKE_ZOOM;
+   // Baked tile (0,0) starts half an atlas to the upper left of the map origin.
+   for(let row=0;row<TILE_ROWS;row++)for(let col=0;col<TILE_COLS;col++){
+     const img=tileImages.get(col+','+row);if(!img)continue;
+     const x=width/2+camera.offsetX+(col*TILE_SIZE-TILE_COLS*TILE_SIZE/2)*scale;
+     const y=height/2+camera.offsetY+(row*TILE_SIZE-TILE_ROWS*TILE_SIZE/2)*scale;
+     const size=TILE_SIZE*scale;
+     if(x+size>=0&&y+size>=0&&x<=width&&y<=height)ctx.drawImage(img,x,y,size+.12,size+.12);
+   }
+   return;
+ }
  ctx.clearRect(0,0,width,height);ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
  ctx.save();ctx.fillStyle='#e0e8d0';ctx.globalAlpha=.4;
  // Decorative subtle block texture stays static with the camera.
@@ -105,7 +120,37 @@ async function load(){
    if(!buildings.length||!roads.length)throw Error('Geometry incomplete');
    status.textContent='Illustrated downtown · '+buildings.length+' buildings · '+roads.length+' roads · No AI redraws';
    update();
+   window.smallBakoBakeTile=(col,row)=>{
+     if(!Number.isInteger(col)||!Number.isInteger(row)||col<0||col>=TILE_COLS||row<0||row>=TILE_ROWS)throw Error('Invalid tile');
+     const previous={zoom:view.zoom,offsetX:camera.offsetX,offsetY:camera.offsetY};
+     window.__smallBakoBaking=true;
+     view.zoom=BAKE_ZOOM;
+     camera.offsetX=(TILE_COLS/2-col-.5)*TILE_SIZE;
+     camera.offsetY=(TILE_ROWS/2-row-.5)*TILE_SIZE;
+     needsDraw=true;draw();const image=canvas.toDataURL('image/png');
+     view.zoom=previous.zoom;camera.offsetX=previous.offsetX;camera.offsetY=previous.offsetY;
+     window.__smallBakoBaking=false;needsDraw=true;draw();
+     return image;
+   };
+   if(!new URLSearchParams(location.search).has('bake'))loadTiles();
  }catch(error){status.textContent='Map unavailable: '+error.message+' · Try reloading';console.error(error);}
+}
+async function loadTiles(){
+  try{
+    const response=await fetch('./tiles/manifest.json',{cache:'no-store'});
+    if(!response.ok)return;
+    const manifest=await response.json();
+    if(manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
+    const settled=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,index)=>new Promise((resolve,reject)=>{
+      const col=index%TILE_COLS,row=Math.floor(index/TILE_COLS),img=new Image();
+      img.onload=()=>resolve([col+','+row,img]);img.onerror=()=>reject(Error('Missing tile '+col+'-'+row));
+      img.src='./tiles/'+row+'-'+col+'.png';
+    })));
+    for(const [key,image] of settled)tileImages.set(key,image);
+    tilesAvailable=true;
+    status.textContent='Pre-rendered illustrated downtown · '+buildings.length+' buildings · '+roads.length+' roads · No AI redraws';
+    update();
+  }catch(error){console.warn('Tile atlas unavailable; using live illustrations',error);}
 }
 resize();reset();load();
 })();
