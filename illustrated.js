@@ -1,4 +1,4 @@
-/* Small Bako illustrated map v1.0. Source: OSM geometry, no Google imagery or AI redraw. */
+/* Small Bako illustrated map v1.1. Source: OSM geometry, no Google imagery or AI redraw. */
 (()=>{
 'use strict';
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d',{alpha:false});
@@ -18,6 +18,45 @@ function resize(){pixelRatio=Math.min(window.devicePixelRatio||1,2);width=innerW
 function shape(points,h=0){if(!points.length)return;const p=screen(points[0].x,points[0].z,h);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z,h);ctx.lineTo(q.x,q.y);}ctx.closePath();}
 function polygon(points,fill,stroke,weight=1){ctx.beginPath();shape(points);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}}
 function route(points,w,fill){if(points.length<2)return;ctx.beginPath();const p=screen(points[0].x,points[0].z);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z);ctx.lineTo(q.x,q.y);}ctx.lineWidth=Math.max(1,w*view.zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=fill;ctx.stroke();}
+function intersectionMarkings(){
+ // Decorative crossings only at road way endpoints near another way endpoint.
+ // Not a verified inventory of real intersections / marked crosswalks.
+ if(view.zoom<.4)return;
+ const endpoints=[];
+ for(let k=0;k<roads.length;k++){
+   const road=roads[k];if(road.p.length<2||road.w<9)continue;
+   for(const atEnd of [false,true]){
+     const p=atEnd?road.p[road.p.length-1]:road.p[0];
+     const next=atEnd?road.p[road.p.length-2]:road.p[1];
+     const dx=next.x-p.x,dz=next.z-p.z,len=Math.hypot(dx,dz);
+     if(len<8)continue;
+     endpoints.push({p,dx:dx/len,dz:dz/len,w:road.w,key:k});
+   }
+ }
+ const used=new Set();let drawn=0;
+ for(let i=0;i<endpoints.length&&drawn<120;i++){
+   const e=endpoints[i];let shared=false;
+   for(let j=0;j<endpoints.length;j++){
+     if(e.key===endpoints[j].key)continue;
+     const q=endpoints[j].p;
+     if(Math.hypot(e.p.x-q.x,e.p.z-q.z)<14){shared=true;break;}
+   }
+   if(!shared)continue;
+   const grid=Math.round(e.p.x/14)+','+Math.round(e.p.z/14)+','+Math.round(Math.atan2(e.dz,e.dx)*3);
+   if(used.has(grid))continue;used.add(grid);
+   const nx=-e.dz,nz=e.dx;const roadHalf=e.w*.45;
+   const bands=5;const centerX=e.p.x+e.dx*7,centerZ=e.p.z+e.dz*7;
+   for(let b=0;b<bands;b++){
+     const f=(b+0.5)/bands*2-1,side=f*roadHalf;
+     const a=screen(centerX+nx*side-e.dx*2.1,centerZ+nz*side-e.dz*2.1);
+     const c=screen(centerX+nx*side+e.dx*2.1,centerZ+nz*side+e.dz*2.1);
+     const thickness=Math.max(1.1,view.zoom*1.1);
+     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(c.x,c.y);
+     ctx.lineWidth=thickness;ctx.strokeStyle='#f7ebd3e0';ctx.lineCap='butt';ctx.stroke();
+   }
+   drawn++;
+ }
+}
 function palm(x,z,variant=0){
  const base=screen(x,z),tip=screen(x,z,7+variant%4),size=Math.max(1.7,view.zoom*3.8);
  ctx.strokeStyle='#806b50';ctx.lineWidth=Math.max(1.2,view.zoom*1.75);ctx.lineCap='round';
@@ -196,6 +235,7 @@ function draw(){
  for(const r of roads)route(r.p,r.w,'#77827e');
  // Tiny road center strokes.
  if(view.zoom>.9)for(const r of roads){if(r.w<9||r.p.length<2)continue;const p=r.p;for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<28)continue;for(let d=12;d<len-8;d+=23){const mid=d+3,dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;route([{x:a.x+dx*d,z:a.z+dz*d},{x:a.x+dx*mid,z:a.z+dz*mid}],.55,'#f3e6c5');}}}
+ intersectionMarkings();
  streetLife();
  const sorted=buildings.slice().sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
  for(const b of sorted)building(b);
@@ -260,6 +300,8 @@ async function load(){
      window.__smallBakoBaking=false;needsDraw=true;draw();
      return image;
    };
+   window.smallBakoTrafficState=()=>({roads,zoom:view.zoom,project:screen,ready:true});
+   window.dispatchEvent(new Event('small-bako-roads-ready'));
    if(!new URLSearchParams(location.search).has('bake'))loadTiles();
  }catch(error){status.textContent='Map unavailable: '+error.message+' · Try reloading';console.error(error);}
 }
@@ -268,7 +310,7 @@ async function loadTiles(){
     const response=await fetch('./tiles/manifest.json',{cache:'no-store'});
     if(!response.ok)return;
     const manifest=await response.json();
-    if(manifest.version!==2||manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
+    if(manifest.version!==3||manifest.tileSize!==TILE_SIZE||manifest.columns!==TILE_COLS||manifest.rows!==TILE_ROWS||manifest.zoom!==BAKE_ZOOM)return;
     const settled=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,index)=>new Promise((resolve,reject)=>{
       const col=index%TILE_COLS,row=Math.floor(index/TILE_COLS),img=new Image();
       img.onload=()=>resolve([col+','+row,img]);img.onerror=()=>reject(Error('Missing tile '+col+'-'+row));
