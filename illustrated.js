@@ -588,11 +588,16 @@ function setStreetInspector(active){
  update();
 }
 function hitTest(x,y){
- // Approximate top-face polygon hit test, in reverse painter order.
- for(const b of buildings.slice().sort((a,b)=>(b.cx+b.cz)-(a.cx+a.cz))){
-   if(b.points.length<3)continue;ctx.beginPath();shape(b.points,b.h);
-   if(ctx.isPointInPath(x,y))return b;
- }return null;
+ // Use the painter order already computed at load, no 3,769-way click sorting.
+ const shift=iso(-view.x,-view.z);
+ const sx=width/2+camera.offsetX+shift.x*view.zoom,sy=height/2+camera.offsetY+shift.y*view.zoom;
+ for(let i=orderedBuildings.length-1;i>=0;i--){
+  const b=orderedBuildings[i];
+  if(!isVisible(b._bounds,sx,sy,45))continue;
+  if(b.points.length<3)continue;ctx.beginPath();shape(b.points,b.h);
+  if(ctx.isPointInPath(x,y))return b;
+ }
+ return null;
 }
 // Globe-free map gestures: drag to pan, pinch to zoom, and double-click to zoom.
 const pointers=new Map();
@@ -615,11 +620,12 @@ canvas.addEventListener('pointermove',e=>{
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>5)p.moved=true;
  p.x=e.clientX;p.y=e.clientY;
  if(pointers.size>=2){
+  navigate();
   const next=pair();if(!next)return;
   if(gestureCenter){camera.offsetX+=next.x-gestureCenter.x;camera.offsetY+=next.y-gestureCenter.y;}
   if(gestureDistance>8&&next.d>8)zoomAt(Math.max(.75,Math.min(1.33,next.d/gestureDistance)),next.x,next.y);
   gestureCenter=next;gestureDistance=next.d;update();
- }else{camera.offsetX+=dx;camera.offsetY+=dy;update();}
+ }else{if(dx||dy){navigate();camera.offsetX+=dx;camera.offsetY+=dy;update();}}
 });
 function endPointer(e){
  const p=pointers.get(e.pointerId);if(!p)return;
@@ -654,7 +660,14 @@ function endPointer(e){
 canvas.addEventListener('pointerup',endPointer);
 canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('lostpointercapture',endPointer);
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?.84:1.19,e.clientX,e.clientY);},{passive:false});
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();
+ // Normalize trackpad pixel deltas instead of fixed 19% jumps per scroll event.
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
+ const factor=Math.exp(-Math.max(-250,Math.min(250,delta))*.0023);
+ if(Math.abs(factor-1)<.00005)return;
+ navigate();zoomAt(factor,e.clientX,e.clientY);
+},{passive:false});
 canvas.addEventListener('dblclick',e=>{e.preventDefault();zoomAt(1.5,e.clientX,e.clientY);});
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return;
