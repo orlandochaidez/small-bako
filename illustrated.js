@@ -764,9 +764,11 @@ function endPointer(e){
      const transitStop=window.smallBakoTransitStopHitTest?.(e.clientX,e.clientY);
      if(transitStop){window.smallBakoTransitShowStop?.(transitStop);}
      else {
-      const b=hitTest(e.clientX,e.clientY);
-      if(b)showBuildingInfo(b);
-      else info.hidden=true;
+      if(!window.SmallBakoPropertyExplorer?.hitTest(e.clientX,e.clientY)){
+       const b=hitTest(e.clientX,e.clientY);
+       if(b)showBuildingInfo(b);
+       else info.hidden=true;
+      }
      }
     }
    }
