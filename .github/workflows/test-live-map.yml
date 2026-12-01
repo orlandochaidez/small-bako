@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/test_live_layers.cjs'
       - 'businesses.js'
+      - 'storefront-art.js'
+      - 'scripts/test_storefront_art.cjs'
       - 'index.html'
       - 'data/businesses.json'
       - '.github/workflows/test-live-map.yml'
@@ -23,6 +25,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
+      - name: Test map-point and named building matching
+        run: node scripts/test_storefront_art.cjs
       - name: Start local map server
         run: python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/small-bako-browser-test-http.log 2>&1 &
       - name: Test real business pins and live aircraft controls
