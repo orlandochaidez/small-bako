@@ -8,8 +8,10 @@ const lonScale=111320*Math.cos(origin.lat*Math.PI/180),latScale=111132;
 const palette=['#e8bda1','#e0d6b1','#a9c8be','#edc8b9','#cbd8ac','#e7d8be','#d2b6a5','#a6c6c5'];
 const roofs=['#e7dfc8','#d8c5b2','#bfcfca','#e2c9ab','#c5c9bc','#dbd7c2'];
 const buildingModel=window.SmallBakoBuildingModel;
+const streetModel=window.SmallBakoStreetModel;
 const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
 let width=0,height=0,pixelRatio=1,roads=[],buildings=[],fox=null,needsDraw=true;
+let inspectingStreets=false,selectedRoad=null;
 // Prefer the current vector artwork until its pre-rendered tile atlas is regenerated.
 const USE_BAKED_TILES=false;
 const TILE_SIZE=768, TILE_COLS=4, TILE_ROWS=4, BAKE_ZOOM=2;
@@ -21,45 +23,6 @@ function resize(){pixelRatio=Math.min(window.devicePixelRatio||1,2);width=innerW
 function shape(points,h=0){if(!points.length)return;const p=screen(points[0].x,points[0].z,h);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z,h);ctx.lineTo(q.x,q.y);}ctx.closePath();}
 function polygon(points,fill,stroke,weight=1){ctx.beginPath();shape(points);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}}
 function route(points,w,fill){if(points.length<2)return;ctx.beginPath();const p=screen(points[0].x,points[0].z);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z);ctx.lineTo(q.x,q.y);}ctx.lineWidth=Math.max(1,w*view.zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=fill;ctx.stroke();}
-function intersectionMarkings(){
- // Decorative crossings only at road way endpoints near another way endpoint.
- // Not a verified inventory of real intersections / marked crosswalks.
- if(view.zoom<.4)return;
- const endpoints=[];
- for(let k=0;k<roads.length;k++){
-   const road=roads[k];if(road.p.length<2||road.w<9)continue;
-   for(const atEnd of [false,true]){
-     const p=atEnd?road.p[road.p.length-1]:road.p[0];
-     const next=atEnd?road.p[road.p.length-2]:road.p[1];
-     const dx=next.x-p.x,dz=next.z-p.z,len=Math.hypot(dx,dz);
-     if(len<8)continue;
-     endpoints.push({p,dx:dx/len,dz:dz/len,w:road.w,key:k});
-   }
- }
- const used=new Set();let drawn=0;
- for(let i=0;i<endpoints.length&&drawn<120;i++){
-   const e=endpoints[i];let shared=false;
-   for(let j=0;j<endpoints.length;j++){
-     if(e.key===endpoints[j].key)continue;
-     const q=endpoints[j].p;
-     if(Math.hypot(e.p.x-q.x,e.p.z-q.z)<14){shared=true;break;}
-   }
-   if(!shared)continue;
-   const grid=Math.round(e.p.x/14)+','+Math.round(e.p.z/14)+','+Math.round(Math.atan2(e.dz,e.dx)*3);
-   if(used.has(grid))continue;used.add(grid);
-   const nx=-e.dz,nz=e.dx;const roadHalf=e.w*.45;
-   const bands=5;const centerX=e.p.x+e.dx*7,centerZ=e.p.z+e.dz*7;
-   for(let b=0;b<bands;b++){
-     const f=(b+0.5)/bands*2-1,side=f*roadHalf;
-     const a=screen(centerX+nx*side-e.dx*2.1,centerZ+nz*side-e.dz*2.1);
-     const c=screen(centerX+nx*side+e.dx*2.1,centerZ+nz*side+e.dz*2.1);
-     const thickness=Math.max(1.1,view.zoom*1.1);
-     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(c.x,c.y);
-     ctx.lineWidth=thickness;ctx.strokeStyle='#f7ebd3e0';ctx.lineCap='butt';ctx.stroke();
-   }
-   drawn++;
- }
-}
 function palm(x,z,variant=0){
  const base=screen(x,z),tip=screen(x,z,7+variant%4),size=Math.max(1.7,view.zoom*3.8);
  ctx.strokeStyle='#806b50';ctx.lineWidth=Math.max(1.2,view.zoom*1.75);ctx.lineCap='round';
@@ -440,11 +403,11 @@ function draw(){
  // Decorative subtle block texture stays static with the camera.
  for(let k=-12;k<=12;k++)for(let j=-12;j<=12;j++){const x=screen(k*100,j*100);if(x.x>-50&&x.x<width+50&&x.y>-50&&x.y<height+50)ctx.fillRect(x.x,x.y,1.5,1.5);}
  ctx.restore();
- for(const r of roads)route(r.p,r.w+3,'#e7ddc7');
- for(const r of roads)route(r.p,r.w,'#77827e');
- // Tiny road center strokes.
- if(view.zoom>.9)for(const r of roads){if(r.w<9||r.p.length<2)continue;const p=r.p;for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<28)continue;for(let d=12;d<len-8;d+=23){const mid=d+3,dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;route([{x:a.x+dx*d,z:a.z+dz*d},{x:a.x+dx*mid,z:a.z+dz*mid}],.55,'#f3e6c5');}}}
- intersectionMarkings();
+ // OSM way vertices are real centerline geometry, but street edges are
+ // indicative visual widths: avoid fabricating paint, lane stripes or crossings.
+ for(const r of roads)route(r.p,r.w+3,'#ded9c8');
+ if(selectedRoad)route(selectedRoad.p,selectedRoad.w+5,'#f0be55');
+ for(const r of roads)route(r.p,r.w,r.color);
  streetLife();
  streetFurniture();
  const sorted=buildings.filter(b=>{
@@ -517,6 +480,55 @@ function focusBuilding(id){
  showBuildingInfo(b);update();
 }
 function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}focusBuilding(fox.id);}
+function showRoadInfo(r){
+ selectedRoad=r;info.replaceChildren();
+ const title=document.createElement('strong');
+ title.textContent=r.name||'Unnamed mapped roadway';
+ const details=document.createElement('div');details.style.marginTop='6px';
+ const titleCase=r.kind.replaceAll('_',' ');
+ details.textContent='OSM class: '+titleCase+
+  (r.service?' · '+r.service.replaceAll('_',' '):'')+
+  (r.access?' · access: '+r.access:'')+
+  (r.oneWay?' · one-way (mapped)':'')+
+  (r.lanes!==null?' · '+r.lanes+' tagged lane(s)':'');
+ const note=document.createElement('div');note.style.marginTop='6px';
+ note.textContent='Street geometry: OSM centerline. Drawn width '+r.w.toFixed(1)+' m · '+r.widthSource+'. Not surveyed curbs or lane markings.';
+ const link=document.createElement('a');
+ link.href='https://www.openstreetmap.org/way/'+String(r.id);
+ link.target='_blank';link.rel='noopener noreferrer';
+ link.style.display='block';link.style.marginTop='7px';
+ link.textContent='Check road in OpenStreetMap ↗';
+ info.append(title,details,note,link);info.hidden=false;
+ update();
+}
+function findRoadAt(x,y){
+ let best=null,dist=Infinity;
+ for(const r of roads){
+  if(r.p.length<2)continue;
+  for(let j=1;j<r.p.length;j++){
+   const a=screen(r.p[j-1].x,r.p[j-1].z),b=screen(r.p[j].x,r.p[j].z);
+   const dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;
+   if(len2<.1)continue;
+   if(Math.max(a.x,b.x)+16<x||Math.min(a.x,b.x)-16>x||
+      Math.max(a.y,b.y)+16<y||Math.min(a.y,b.y)-16>y)continue;
+   const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/len2));
+   const d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
+   if(d<dist){best=r;dist=d;}
+  }
+ }
+ return best&&dist<=Math.max(9,Math.min(17,best.w*view.zoom*.5+6))?best:null;
+}
+function setStreetInspector(active){
+ inspectingStreets=active;
+ const btn=document.getElementById('streetCheck');
+ if(btn){
+  btn.setAttribute('aria-pressed',String(active));
+  btn.textContent=active?'🛣️ Street Check: ON':'🛣️ Street Check';
+ }
+ if(!active){selectedRoad=null;info.hidden=true;}
+ else {info.textContent='Street Check ON · Click any road to see its OSM name, type and mapped centerline source.';info.hidden=false;}
+ update();
+}
 function hitTest(x,y){
  // Approximate top-face polygon hit test, in reverse painter order.
  for(const b of buildings.slice().sort((a,b)=>(b.cx+b.cz)-(a.cx+a.cz))){
@@ -558,9 +570,15 @@ function endPointer(e){
  if(pointers.size<2){gestureCenter=null;gestureDistance=0;}
  if(!pointers.size)canvas.classList.remove('dragging');
  if(clicked){
-  const b=hitTest(e.clientX,e.clientY);
-  if(b)showBuildingInfo(b);
-  else info.hidden=true;
+  if(inspectingStreets){
+   const r=findRoadAt(e.clientX,e.clientY);
+   if(r)showRoadInfo(r);
+   else {selectedRoad=null;info.textContent='No mapped roadway at that spot. Try clicking nearer a street.';info.hidden=false;update();}
+  }else{
+   const b=hitTest(e.clientX,e.clientY);
+   if(b)showBuildingInfo(b);
+   else info.hidden=true;
+  }
  }
 }
 canvas.addEventListener('pointerup',endPointer);
@@ -580,6 +598,7 @@ document.addEventListener('keydown',e=>{
 });
 document.getElementById('home').onclick=reset;document.getElementById('fox').onclick=gotoFox;
 document.getElementById('brundage')?.addEventListener('click',gotoBrundage);
+document.getElementById('streetCheck')?.addEventListener('click',()=>setStreetInspector(!inspectingStreets));
 document.getElementById('wholeArea')?.addEventListener('click',showFullArea);
 const padreButton=document.getElementById('padre');if(padreButton)padreButton.onclick=()=>focusBuilding(59480517);
 document.getElementById('zoomIn').onclick=()=>zoomAt(1.3);document.getElementById('zoomOut').onclick=()=>zoomAt(1/1.3);
@@ -590,7 +609,11 @@ async function load(){
    const res=await fetch('./data/downtown.json',{cache:'no-store'});if(!res.ok)throw Error('Dataset HTTP '+res.status);
    const json=await res.json();for(const element of json.elements||[]){
      if(!element.geometry)continue;const points=element.geometry.map(toWorld);const tags=element.tags||{};
-     if(tags.highway){const w=tags.highway==='primary'?15:tags.highway==='service'?6:10;roads.push({p:points,w,name:tags.name||'',id:element.id});}
+     if(tags.highway){
+       if(!streetModel)throw Error('Street model script failed to load');
+       const road=streetModel.resolve(tags,points,element.id);
+       if(road)roads.push(road);
+     }
      else if(tags.building&&points.length>=4){
        // Use actual OSM outlines, tagged height/levels, roof shape and colours.
        // Unknown heights are explicit, conservative approximations, NOT random.
