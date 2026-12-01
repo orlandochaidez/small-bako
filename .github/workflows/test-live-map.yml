@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - 'scripts/test_live_layers.cjs'
+      - 'businesses.js'
+      - 'index.html'
+      - 'data/businesses.json'
       - '.github/workflows/test-live-map.yml'
 permissions:
   contents: read
