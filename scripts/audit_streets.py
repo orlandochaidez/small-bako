@@ -241,8 +241,14 @@ def audit():
             mid_lat=sum(p['lat'] for p in e['geometry'])/len(e['geometry'])
             slice_index=min(12,max(1,math.ceil((mid_lat-SOUTH)/(NORTH-SOUTH)*12)))
             if slice_index not in coverage['sections_successful']:continue
-            samples=road_samples(e["geometry"])
-            if len(samples)<3:continue
+            samples=[
+                q for q in road_samples(e["geometry"])
+                if WEST+.00015<=q[0]/LON_SCALE-119.0192<=EAST-.00015
+                and SOUTH+.00015<=q[1]/LAT_SCALE+35.3741<=NORTH-.00015
+            ]
+            # OSM may return entire long roads extending outside our queried
+            # city GIS box. Do not flag those unmatched outside portions.
+            if len(samples)<2:continue
             reviewed+=1;key=canon(t["name"])
             close=names_ok=0;nearest_names=[]
             for sample in samples:
