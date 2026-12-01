@@ -9,7 +9,7 @@
 header{position:fixed;z-index:2;top:15px;left:15px;padding:16px 19px;background:#fffaf1ef;border-radius:17px;box-shadow:0 8px 30px #23342e23;max-width:min(380px,calc(100vw - 30px))}
 h1{margin:0;font-size:25px;letter-spacing:-1px}p{margin:5px 0 0;font-size:12px}#status{color:#496e64}
 nav{position:fixed;z-index:2;left:15px;bottom:15px;display:flex;flex-wrap:wrap;gap:7px;max-width:calc(100vw - 30px)}
-button,a.control{appearance:none;background:#fffaf1f2;border:1px solid #e0e3d4;border-radius:10px;padding:10px 12px;color:#21433c;font:600 12px system-ui;cursor:pointer;text-decoration:none;box-shadow:0 4px 14px #24412b18}button:hover,a.control:hover{background:#dcefe2}button:focus-visible,a.control:focus-visible{outline:3px solid #357d72;outline-offset:2px}
+button,a.control{appearance:none;background:#fffaf1f2;border:1px solid #e0e3d4;border-radius:10px;padding:10px 12px;color:#21433c;font:600 12px system-ui;cursor:pointer;text-decoration:none;box-shadow:0 4px 14px #24412b18}button:hover,a.control:hover{background:#dcefe2}nav button[aria-pressed="true"]{background:#356b59;color:#fff;border-color:#356b59}button:focus-visible,a.control:focus-visible{outline:3px solid #357d72;outline-offset:2px}
 #info{position:fixed;z-index:3;left:15px;top:135px;max-width:min(280px,40vw);padding:12px 15px;background:#fffaf1ed;border-radius:12px;box-shadow:0 5px 22px #203b2c22;font-size:12px}#info[hidden]{display:none}
 aside{position:fixed;right:15px;bottom:15px;background:#fffaf1dc;padding:8px 10px;border-radius:9px;font-size:11px}
 a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13px}h1{font-size:21px}nav{left:8px;bottom:8px}aside{display:none}#info{top:135px;bottom:auto;left:8px;right:auto;max-width:90vw}}
@@ -47,7 +47,7 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 </head>
 <body>
 <canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas>
-<header><h1>🌴 Small Bako</h1><p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading verified map geometry…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p></header>
+<header><h1>🌴 Small Bako</h1><p>Bakersfield · Downtown to Brundage Lane</p><p id="status">Loading mapped roads and buildings…</p><p style="font-size:11px;color:#576b62">Buildings: mapped footprints · Streets: mapped centerlines, illustrative widths · Use Street Check</p></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
  <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
@@ -99,7 +99,7 @@ a{color:#286b60}@media(max-width:650px){header{top:8px;left:8px;padding:10px 13p
 <a class="control" href="./three.html">🏙️ 3D miniature</a>
 
 </nav>
-<aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></aside>
-<script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=1" defer></script><script src="./illustrated.js?v=23" defer></script><script src="./traffic.js?v=12" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=3" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
+<script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=24" defer></script><script src="./traffic.js?v=13" defer></script><script src="./labels.js?v=12" defer></script><script src="./live.js?v=3" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
