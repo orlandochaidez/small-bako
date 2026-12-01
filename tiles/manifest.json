@@ -1,0 +1,10 @@
+{
+  "type": "small-bako-illustrated",
+  "version": 1,
+  "tileSize": 768,
+  "columns": 4,
+  "rows": 4,
+  "zoom": 2,
+  "source": "OpenStreetMap contributors",
+  "licenseNotice": "© OpenStreetMap contributors · ODbL"
+}
