@@ -23,7 +23,7 @@ const {join}=require('node:path');
       }
     }
     writeFileSync(join(target,'manifest.json'),JSON.stringify({
-      type:'small-bako-illustrated',version:3,tileSize:768,columns:4,rows:4,zoom:2,
+      type:'small-bako-illustrated',version:4,tileSize:768,columns:4,rows:4,zoom:2,
       source:'OpenStreetMap contributors',licenseNotice:'© OpenStreetMap contributors · ODbL'
     },null,2)+'\n');
     console.log('Baked 16 static tiles.');
