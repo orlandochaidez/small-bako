@@ -123,8 +123,8 @@ function building(points,h,name,color,id=0){
   points.slice(1).forEach(p=>shape.lineTo(p.x,-p.y));
   const g=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});
   g.rotateX(-Math.PI/2);
-  const id=Math.abs(Math.floor(points[0].x*3+points[0].y*7));
-  const walls=wallPalette[colors.indexOf(color)]||wallPalette[0],roof=roofPalette[id%roofPalette.length];
+  const roofIndex=Math.abs(Math.floor(points[0].x*3+points[0].y*7));
+  const walls=wallPalette[colors.indexOf(color)]||wallPalette[0],roof=roofPalette[roofIndex%roofPalette.length];
   const m=new T.Mesh(g,[roof,walls]);
   m.position.y=.18;m.userData.name=name;m.userData.isBuilding=true;world.add(m);pickable.push(m);addOutline(points,h);architecturalDetails(points,h,id);
   // A small rooftop mechanical unit adds a recognizable miniature silhouette.
