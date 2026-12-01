@@ -62,6 +62,8 @@ def road_samples(geometry):
 def fetch_city_lines():
     results={}
     skipped_city_object_ids=[]
+    successful_sections=[]
+    failed_sections=[]
     headers={"User-Agent":"SmallBakoStreetQA/1.0 (https://github.com/orlandochaidez/small-bako)"}
     # This older ArcGIS deployment has inconsistent pagination. Ask for IDs
     # intersecting each small section, then retrieve by objectIds in batches.
@@ -80,13 +82,19 @@ def fetch_city_lines():
         req=urllib.request.Request(
             CITY_URL+"?"+urllib.parse.urlencode(ids_query),headers=headers
         )
-        with urllib.request.urlopen(req,timeout=48) as response:
-            id_payload=json.load(response)
-        if "error" in id_payload:
-            raise RuntimeError(f"City GIS ID query failed for slice {section+1}: {id_payload['error']}")
-        ids=id_payload.get("objectIds")
-        if not isinstance(ids,list):
-            raise RuntimeError(f"City GIS ID query had no objectIds for slice {section+1}")
+        try:
+            with urllib.request.urlopen(req,timeout=48) as response:
+                id_payload=json.load(response)
+            if "error" in id_payload:
+                raise RuntimeError(repr(id_payload["error"]))
+            ids=id_payload.get("objectIds")
+            if not isinstance(ids,list):
+                raise RuntimeError("City GIS response lacked road IDs")
+        except Exception as exc:
+            print(f"City GIS slice {section+1}/{sections} failed: {exc}",flush=True)
+            failed_sections.append(section+1)
+            continue
+        successful_sections.append(section+1)
         print(f"City GIS slice {section+1}/{sections}: {len(ids)} road IDs",flush=True)
 
         def pull_batch(chunk):
@@ -133,8 +141,13 @@ def fetch_city_lines():
             pull_batch(ids[begin:begin+60])
         time.sleep(.25)
     if len(results)<100:raise RuntimeError(f"Too few City GIS roads: {len(results)}; skipped {len(skipped_city_object_ids)}")
-    print(f"City GIS downloaded {len(results)} unique features; {len(set(skipped_city_object_ids))} IDs could not be checked",flush=True)
-    return results
+    print(f"City GIS downloaded {len(results)} unique features; {len(set(skipped_city_object_ids))} IDs could not be checked; {len(successful_sections)}/{sections} map sections queried",flush=True)
+    return results, {
+        "sections_total":sections,
+        "sections_successful":successful_sections,
+        "sections_failed":failed_sections,
+        "unreadable_city_object_ids":len(set(skipped_city_object_ids)),
+    }
 
 
 def diagnose_city_gis():
@@ -217,7 +230,7 @@ def audit():
         "city_comparison":{"status":"not_run","city_gis_source":"https://gis.bakersfieldcity.us/webmaps/rest/services/General/Transportation/MapServer/4"},
     }
     try:
-        city=fetch_city_lines()
+        city,coverage=fetch_city_lines()
         grid=make_grid(city)
         reviewed=matched=possible_name=geometry_issues=partial=0
         suspects=[]
@@ -225,6 +238,9 @@ def audit():
             t=e["tags"]
             if t.get("highway") not in PUBLIC_KINDS or not t.get("name"):continue
             if t.get("access") in ("private","no"):continue
+            mid_lat=sum(p['lat'] for p in e['geometry'])/len(e['geometry'])
+            slice_index=min(12,max(1,math.ceil((mid_lat-SOUTH)/(NORTH-SOUTH)*12)))
+            if slice_index not in coverage['sections_successful']:continue
             samples=road_samples(e["geometry"])
             if len(samples)<3:continue
             reviewed+=1;key=canon(t["name"])
@@ -254,7 +270,8 @@ def audit():
                 })
         suspects.sort(key=lambda r:(r["issue"],r["osm_name"],r["osm_way_id"]))
         report["city_comparison"]={
-            "status":"completed",
+            "status":"partial" if coverage['sections_failed'] or coverage['unreadable_city_object_ids'] else "completed",
+            "coverage":coverage,
             "city_gis_source":CITY_URL.rsplit("/query",1)[0],
             "official_features_read":len(city),
             "named_public_osm_ways_checked":reviewed,
@@ -263,7 +280,7 @@ def audit():
             "possible_geometry_discrepancies":geometry_issues,
             "partial_matches":partial,
             "review_candidates":suspects[:40],
-            "disclaimer":"Screening only. Official city centerlines may have offsets, different segmentation, and naming conventions. Listed ways are NOT confirmed errors.",
+            "disclaimer":"Screening only; roads outside successful city GIS sections were excluded. City centerlines may have offsets, segmentation and naming differences. Listed ways are NOT confirmed errors.",
         }
     except Exception as error:
         print("City GIS comparison unavailable:",error,flush=True)
