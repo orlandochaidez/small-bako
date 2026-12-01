@@ -21,6 +21,15 @@ The front page `index.html` displays an original, isometric, illustrated downtow
 
 
 
+## Photorealistic aerial view (live, no Google content storage)
+Open `google-3d.html` for an aerial view similar in perspective to a photographed miniature city. The page uses **CesiumJS** with live Google Photorealistic 3D Tiles and now defaults to a north-up orthographic camera tilted about 48° downward. Use **Aerial**, **Perspective**, **Closer**, and **Wider**; **Hide controls** keeps the view uncluttered.
+
+- Change the area center in `google-3d.html`: `centerLon=-119.0187, centerLat=35.3733`.
+- Change the initial aerial field width in meters at `aerialWidth=800` (the Closer button can reduce this to 140 m). Height in `Cartesian3.fromDegrees(...,1500)` is camera altitude, not terrain elevation. Exact appearance varies with tiles and camera.
+- The API key stays in your browser only if you opt in to Remember. It is never committed to GitHub.
+- This mode **does not use a Node proxy, persistent Google tile cache, headless mass screenshot capture, or a DZI pyramid made from Google's imagery**. Google Maps Platform restricts storing/rehosting or repurposing Google content except as specifically permitted; consult the [official Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies).
+- Unlike our OSM illustration pipeline, live Google tile requests may incur charges. Keep key restrictions and usage quotas configured.
+
 ## Optional Google Photorealistic 3D Tiles viewer
 Visit `google-3d.html` (or click **Google 3D** in the miniature app) to enter your own **Google Maps Platform Map Tiles API** key. The viewer uses CesiumJS to stream tiles directly from Google, displays attribution, and does **not** save the key into the repository. An optional **Remember this key on this device** checkbox stores it in that browser's localStorage and automatically loads Google 3D on later visits (not encrypted or appropriate for a shared computer). Without opting in, it is not persisted. Requests transmit the browser-provided key directly to Google, where usage may be billable.
 
