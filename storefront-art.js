@@ -21,17 +21,34 @@ function groundCoords(p){
  return {x:(p.lon+119.0192)*111320*Math.cos(35.3741*Math.PI/180),
          z:-(p.lat-35.3741)*111132};
 }
+const footprintIndex=new WeakMap();
 function buildingMatch(place,buildings){
  if(!Array.isArray(buildings))return null;
- const pp=groundCoords(place),key=normalizeName(place.name);
- for(const b of buildings){
-  if(!b||!Array.isArray(b.points)||!Number.isFinite(b.cx)||!Number.isFinite(b.cz))continue;
-  const exact=place.osm_type==='way'&&Number(place.osm_id)===b.id;
-  const named=key.length>=4&&normalizeName(b.name)===key
-   &&Math.hypot(pp.x-b.cx,pp.z-b.cz)<65;
-  if(exact||named)return b;
+ let index=footprintIndex.get(buildings);
+ if(!index){
+  const ids=new Map(),names=new Map();
+  for(const b of buildings){
+   if(!b||!Array.isArray(b.points)||!Number.isFinite(b.cx)||!Number.isFinite(b.cz))continue;
+   ids.set(b.id,b);
+   const key=normalizeName(b.name);
+   if(key.length>=4){
+    if(!names.has(key))names.set(key,[]);
+    names.get(key).push(b);
+   }
+  }
+  index={ids,names};
+  footprintIndex.set(buildings,index);
  }
- return null;
+ if(place.osm_type==='way'){
+  const exact=index.ids.get(Number(place.osm_id));
+  if(exact)return exact;
+ }
+ const key=normalizeName(place.name);
+ if(key.length<4)return null;
+ const matching=index.names.get(key);
+ if(!matching?.length)return null;
+ const pp=groundCoords(place);
+ return matching.find(b=>Math.hypot(pp.x-b.cx,pp.z-b.cz)<65)||null;
 }
 function signEligible(place,zoom){
  if(!place||!palettes[place.category])return false;
