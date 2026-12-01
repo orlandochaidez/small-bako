@@ -1,14 +1,18 @@
-name: Browser test business and aircraft layers
+name: Browser test Small Bako live map and transit
 on:
   workflow_dispatch:
   push:
     paths:
       - 'scripts/test_live_layers.cjs'
+      - 'live.js'
+      - 'illustrated.js'
+      - 'time-lighting.js'
+      - 'scripts/fetch_transit_stops.py'
+      - 'data/transit-stops.json'
       - 'transport.js'
       - 'scripts/fetch_transit.py'
       - 'scripts/fetch_rails.py'
       - 'data/railways.json'
-      - 'scripts/test_live_layers.cjs'
       - 'businesses.js'
       - 'storefront-art.js'
       - 'scripts/test_storefront_art.cjs'
@@ -33,18 +37,24 @@ jobs:
       - name: Check transit scripts parse and no JavaScript errors
         run: |
           node --check transport.js
-          python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py
+          node --check time-lighting.js
+          node --check illustrated.js
+          node --check live.js
+          python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py scripts/fetch_transit_stops.py
           python3 - <<'PY'
           import json
           data=json.load(open('data/railways.json'))
+          stops=json.load(open('data/transit-stops.json'))
           assert len(data['segments'])>=1
+          assert len(stops['stops'])>=20 and len(stops['routes'])>=10
           print('Mapped OSM rail segments:',len(data['segments']))
+          print('GET bus stop/platform records:',len(stops['stops']),'published routes:',len(stops['routes']))
           PY
       - name: Test map-point and named building matching
         run: node scripts/test_storefront_art.cjs
       - name: Start local map server
         run: python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/small-bako-browser-test-http.log 2>&1 &
-      - name: Test real business pins and live aircraft controls
+      - name: Test real business locations, transit stops, lighting and aircraft
         run: |
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:8765/data/businesses.json -o /dev/null; then break; fi
