@@ -1,0 +1,34 @@
+name: Bake illustrated downtown tiles
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'illustrated.js'
+      - 'data/downtown.json'
+      - 'scripts/bake_tiles.cjs'
+      - '.github/workflows/bake-tiles.yml'
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser renderer
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Start local static web server
+        run: python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/small-bako-http.log 2>&1 &
+      - name: Bake 16 illustrated city tiles from OSM
+        run: node scripts/bake_tiles.cjs
+      - name: Commit generated artwork
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tiles/
+          git diff --cached --quiet || (git commit -m "Bake static illustrated downtown tiles from OSM" && git push)
