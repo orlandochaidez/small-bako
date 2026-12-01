@@ -1,0 +1,46 @@
+name: Check Small Bako street accuracy
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/audit_streets.py'
+      - 'data/downtown.json'
+      - 'street-model.js'
+      - '.github/workflows/street-audit.yml'
+permissions:
+  contents: write
+concurrency:
+  group: small-bako-street-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check street snapshot and compare to Bakersfield GIS when available
+        run: python scripts/audit_streets.py
+      - name: Publish review-only report (never change street shapes automatically)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/street-audit.json
+          if git diff --cached --quiet; then
+            echo "Street audit report unchanged."
+            exit 0
+          fi
+          git commit -m "Publish Small Bako street accuracy audit"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo "Street audit report published."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Street audit report push failed."
+          exit 1
