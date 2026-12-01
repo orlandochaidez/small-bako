@@ -9,6 +9,45 @@ const {chromium}=require('playwright');
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.smallBakoTrafficState?.()?.ready===true,{timeout:45000});
   console.log('Map geometry loaded:',await page.locator('#status').innerText());
+  // County APNs are matched using official City parcel polygons, not inferred
+  // building/business owners. Display full sources and one-to-many parcels.
+  const officialParcels=JSON.parse(require('node:fs').readFileSync('data/building-parcels.json','utf8'));
+  if(officialParcels.matched_buildings<200||
+     officialParcels.matched_buildings!==Object.keys(officialParcels.records).length)
+   throw Error('Official parcel file incomplete');
+  await page.locator('#fox').click();
+  await page.waitForFunction(()=>window.smallBakoParcelState?.().loaded===true&&
+    window.smallBakoParcelState().selectedBuildingId==='59516616',{timeout:12000});
+  const foxParcel=await page.locator('#propertyInfo').innerText();
+  if(!foxParcel.includes('Kern APN')||
+     !officialParcels.records['59516616']?.parcels.some(x=>foxParcel.includes(x.apn))||
+     !foxParcel.includes('Owner name: not available')||
+     !foxParcel.includes('Kern County property search'))
+   throw Error('Fox Theater property card lacks actual source-backed APN and ownership caveat: '+foxParcel);
+  await page.locator('#padre').click();
+  await page.waitForFunction(()=>window.smallBakoParcelState?.().selectedBuildingId==='59480517',{timeout:5000});
+  const padreParcel=await page.locator('#propertyInfo').innerText();
+  if(!officialParcels.records['59480517']?.parcels.some(x=>padreParcel.includes(x.apn)))
+   throw Error('Padre Hotel APN lookup failed');
+  const multiEntry=Object.entries(officialParcels.records).find(([id,r])=>
+    r.association==='multiple_parcels'&&r.parcels.length>=2&&
+    id.length>4&&Number.isFinite(Number(id)));
+  if(!multiEntry)throw Error('Expected multiple-parcel matches for buildings spanning lot lines');
+  const picked=await page.evaluate(id=>{
+    const b=window.smallBakoTrafficState().buildings.find(x=>String(x.id)===id);
+    if(b){window.smallBakoInspectBuilding(id);return true;}
+    return false;
+  },multiEntry[0]);
+  if(!picked)throw Error('Multi-APN building absent from rendered map');
+  await page.waitForFunction(id=>window.smallBakoParcelState?.().selectedBuildingId===id&&
+    window.smallBakoParcelState().selectedParcels>=2,multiEntry[0],{timeout:5000});
+  const multiText=await page.locator('#propertyInfo').innerText();
+  if(!multiText.includes('multiple assessed land parcels')||
+     !multiEntry[1].parcels.every(x=>multiText.includes(x.apn)))
+   throw Error('Multi-parcel ownership disclaimer or APNs missing: '+multiText);
+  console.log('PASS:',officialParcels.matched_buildings,
+   'real city/county APN matches, source links, multi-parcel display, no invented owners');
+
   // The compass must follow geographic north in the isometric OSM projection;
   // it is not a device magnetometer or rotating-map control.
   await page.waitForFunction(()=>window.smallBakoCompassState?.().projectionReady===true,{timeout:10000});
