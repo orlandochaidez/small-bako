@@ -36,6 +36,19 @@ const {chromium}=require('playwright');
   if(await page.locator('#compassRose').getAttribute('aria-expanded')!=='false')
    throw Error('Compass explanation did not close on Escape');
   console.log('PASS: True-north isometric compass, accessible labels, details and Escape');
+  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+  try{
+   await mobile.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
+   await mobile.locator('#compassRose').waitFor({state:'visible',timeout:10000});
+   const rect=await mobile.locator('#compassRose').boundingBox();
+   if(!rect||rect.x<0||rect.y<0||rect.x+rect.width>390||rect.y+rect.height>844)
+    throw Error('Compass is outside the mobile viewport: '+JSON.stringify(rect));
+   await mobile.locator('#compassRose').click();
+   if(await mobile.locator('#compassRose').getAttribute('aria-expanded')!=='true')
+    throw Error('Mobile compass help is not clickable');
+   console.log('PASS: Compass is visible and interactive on mobile layouts');
+  }finally{await mobile.close();}
+
 
 
 
