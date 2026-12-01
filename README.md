@@ -1,6 +1,17 @@
 # 🌴 Small Bako — Downtown Bakersfield miniature city
 
-An experimental stylized 3D city viewer built with **Three.js** and **OpenStreetMap**. Separate from the Porterville project.
+A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
+
+## Main illustrated map (v0.7)
+The front page `index.html` displays an original, isometric, illustrated downtown map generated from the repository's `data/downtown.json` OSM snapshot by `illustrated.js`. No image generation API, Google Tiles API, or Google tile-derived artwork is used to produce it.
+
+- Pan by dragging, zoom with scroll/buttons, click the top of buildings for their names, and jump to the mapped Fox Theater.
+- **Save illustration** exports the currently visible map as a PNG.
+- Building footprint outlines use OSM geometry; heights are estimated where missing. Colors, roofs, windows, and shadows are original procedural artistic approximations, not photographic survey data.
+- The renderer currently draws live in Canvas 2D: it is not yet a pre-generated multiresolution tile pyramid like Small SF. Future work can add repeatable offline tile baking to this open-data-based illustration system.
+- The previous interactive Three.js miniature remains in `three.html`, and Google photorealistic tiles remain optional at `google-3d.html`.
+
+
 
 ## Optional Google Photorealistic 3D Tiles viewer
 Visit `google-3d.html` (or click **Google 3D** in the miniature app) to enter your own **Google Maps Platform Map Tiles API** key. The viewer uses CesiumJS to stream tiles directly from Google, displays attribution, and does **not** save the key into the repository. An optional **Remember this key on this device** checkbox stores it in that browser's localStorage and automatically loads Google 3D on later visits (not encrypted or appropriate for a shared computer). Without opting in, it is not persisted. Requests transmit the browser-provided key directly to Google, where usage may be billable.
