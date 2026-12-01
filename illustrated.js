@@ -1,0 +1,111 @@
+/* Small Bako illustrated map v0.7. Source: OSM geometry, no Google imagery or AI redraw. */
+(()=>{
+'use strict';
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d',{alpha:false});
+const status=document.getElementById('status'),info=document.getElementById('info');
+const origin={lat:35.3741,lon:-119.0192};
+const lonScale=111320*Math.cos(origin.lat*Math.PI/180),latScale=111132;
+const palette=['#e8bda1','#e0d6b1','#a9c8be','#edc8b9','#cbd8ac','#e7d8be','#d2b6a5','#a6c6c5'];
+const roofs=['#e7dfc8','#d8c5b2','#bfcfca','#e2c9ab','#c5c9bc','#dbd7c2'];
+const view={x:0,z:0,zoom:0.78},camera={offsetX:0,offsetY:0};
+let width=0,height=0,pixelRatio=1,roads=[],buildings=[],fox=null,drag=null,pinchDistance=0,needsDraw=true;
+const toWorld=p=>({x:(p.lon-origin.lon)*lonScale,z:-(p.lat-origin.lat)*latScale});
+const iso=(x,z,h=0)=>({x:(x-z)*0.70710678,y:(x+z)*0.40824829-h*0.82});
+function screen(x,z,h=0){const p=iso(x-view.x,z-view.z,h);return {x:width/2+camera.offsetX+p.x*view.zoom,y:height/2+camera.offsetY+p.y*view.zoom};}
+function resize(){pixelRatio=Math.min(window.devicePixelRatio||1,2);width=innerWidth;height=innerHeight;canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);needsDraw=true;}
+function shape(points,h=0){if(!points.length)return;const p=screen(points[0].x,points[0].z,h);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z,h);ctx.lineTo(q.x,q.y);}ctx.closePath();}
+function polygon(points,fill,stroke,weight=1){ctx.beginPath();shape(points);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}}
+function route(points,w,fill){if(points.length<2)return;ctx.beginPath();const p=screen(points[0].x,points[0].z);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=screen(points[i].x,points[i].z);ctx.lineTo(q.x,q.y);}ctx.lineWidth=Math.max(1,w*view.zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=fill;ctx.stroke();}
+function building(b){
+ const p=b.points;if(p.length<3)return;const h=b.h,zShift=b.h*view.zoom*.82;
+ // A soft illustrated footprint shadow, independent of any Google 3D imagery.
+ const a=screen(p[0].x+3,p[0].z+3);ctx.beginPath();ctx.moveTo(a.x+7,a.y+8);
+ for(let i=1;i<p.length;i++){const q=screen(p[i].x+3,p[i].z+3);ctx.lineTo(q.x+7,q.y+8);}
+ ctx.closePath();ctx.fillStyle='#56725b22';ctx.fill();
+ const sideA=b.color,sideB=shade(sideA,-0.15);
+ for(let i=0;i<p.length-1;i++){
+   const a=screen(p[i].x,p[i].z),bb=screen(p[i+1].x,p[i+1].z);
+   const depth=(p[i+1].x-p[i].x)+(p[i+1].z-p[i].z);
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(bb.x,bb.y);ctx.lineTo(bb.x,bb.y-zShift);ctx.lineTo(a.x,a.y-zShift);ctx.closePath();
+   ctx.fillStyle=depth>0?sideA:sideB;ctx.fill();ctx.strokeStyle='#6c736751';ctx.lineWidth=.7;ctx.stroke();
+   if(i%2===0&&b.h>10&&view.zoom>.65){
+     const len=Math.hypot(bb.x-a.x,bb.y-a.y),cols=Math.min(8,Math.floor(len/11)),floors=Math.min(7,Math.floor(zShift/12));
+     if(cols>0&&floors>0){
+       for(let c=1;c<=cols;c++)for(let f=1;f<=floors;f++){
+         const t=c/(cols+1),x=a.x+(bb.x-a.x)*t,y=a.y+(bb.y-a.y)*t-zShift*(f/(floors+1));
+         ctx.fillStyle='#6e9d9cb3';ctx.fillRect(x-1.7,y-2,3.4,4);
+       }
+     }
+   }
+ }
+ ctx.beginPath();shape(p,b.h);ctx.fillStyle=b.roof;ctx.fill();ctx.lineWidth=Math.max(.6,view.zoom*.9);ctx.strokeStyle='#5b625773';ctx.stroke();
+ if(b.h>12&&b.id%4===0&&view.zoom>.43){
+   const center=screen(b.cx,b.cz,b.h);ctx.fillStyle='#a0a99e';ctx.fillRect(center.x-3*view.zoom,center.y-4*view.zoom,6*view.zoom,4*view.zoom);
+ }
+ if(b.id===59516616&&view.zoom>.48){
+   const s=screen(b.cx,b.cz,b.h+6);ctx.fillStyle='#ffefc8';ctx.strokeStyle='#a65343';ctx.lineWidth=2;const tw=76*view.zoom,th=19*view.zoom;
+   ctx.fillRect(s.x-tw/2,s.y-th/2,tw,th);ctx.strokeRect(s.x-tw/2,s.y-th/2,tw,th);
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.max(8,12*view.zoom)+'px system-ui';ctx.fillStyle='#7c403b';ctx.fillText('FOX THEATER',s.x,s.y);
+ }
+}
+function shade(hex,amount){const n=parseInt(hex.slice(1),16),part=i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*(1+amount))));return '#'+[part(16),part(8),part(0)].map(c=>c.toString(16).padStart(2,'0')).join('');}
+function draw(){
+ if(!needsDraw)return;needsDraw=false;
+ ctx.clearRect(0,0,width,height);ctx.fillStyle='#c9dcbc';ctx.fillRect(0,0,width,height);
+ ctx.save();ctx.fillStyle='#e0e8d0';ctx.globalAlpha=.4;
+ // Decorative subtle block texture stays static with the camera.
+ for(let k=-12;k<=12;k++)for(let j=-12;j<=12;j++){const x=screen(k*100,j*100);if(x.x>-50&&x.x<width+50&&x.y>-50&&x.y<height+50)ctx.fillRect(x.x,x.y,1.5,1.5);}
+ ctx.restore();
+ for(const r of roads)route(r.p,r.w+3,'#e7ddc7');
+ for(const r of roads)route(r.p,r.w,'#77827e');
+ // Tiny road center strokes.
+ if(view.zoom>.9)for(const r of roads){if(r.w<9||r.p.length<2)continue;const p=r.p;for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<28)continue;for(let d=12;d<len-8;d+=23){const mid=d+3,dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;route([{x:a.x+dx*d,z:a.z+dz*d},{x:a.x+dx*mid,z:a.z+dz*mid}],.55,'#f3e6c5');}}}
+ const sorted=buildings.slice().sort((a,b)=>(a.cx+a.cz)-(b.cx+b.cz));
+ for(const b of sorted)building(b);
+}
+function update(){needsDraw=true;requestAnimationFrame(draw);}
+function reset(){view.x=0;view.z=0;view.zoom=width<650?.52:.78;camera.offsetX=0;camera.offsetY=0;update();}
+function zoomAt(factor,x=width/2,y=height/2){
+ const old=view.zoom;view.zoom=Math.min(4,Math.max(.22,view.zoom*factor));const scale=view.zoom/old;
+ camera.offsetX=x-width/2-(x-width/2-camera.offsetX)*scale;
+ camera.offsetY=y-height/2-(y-height/2-camera.offsetY)*scale;
+ update();
+}
+function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}view.x=fox.cx;view.z=fox.cz;view.zoom=2.3;camera.offsetX=0;camera.offsetY=105;info.textContent='🎭 Majestic Fox Theater · 2001 H Street';info.hidden=false;update();}
+function hitTest(x,y){
+ // Approximate top-face polygon hit test, in reverse painter order.
+ for(const b of buildings.slice().sort((a,b)=>(b.cx+b.cz)-(a.cx+a.cz))){
+   if(b.points.length<3)continue;ctx.beginPath();shape(b.points,b.h);
+   if(ctx.isPointInPath(x,y))return b;
+ }return null;
+}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};canvas.classList.add('dragging');});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>5)drag.moved=true;camera.offsetX+=dx;camera.offsetY+=dy;drag.x=e.clientX;drag.y=e.clientY;update();});
+canvas.addEventListener('pointerup',e=>{if(!drag)return;const clicked=!drag.moved;drag=null;canvas.classList.remove('dragging');if(clicked){const b=hitTest(e.clientX,e.clientY);if(b){info.hidden=false;info.textContent=b.name+(b.estimated?' · Height estimated':'');}else info.hidden=true;}});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?.84:1.19,e.clientX,e.clientY);},{passive:false});
+document.getElementById('home').onclick=reset;document.getElementById('fox').onclick=gotoFox;
+document.getElementById('zoomIn').onclick=()=>zoomAt(1.3);document.getElementById('zoomOut').onclick=()=>zoomAt(1/1.3);
+document.getElementById('export').onclick=()=>{draw();const a=document.createElement('a');a.download='small-bako-illustration.png';a.href=canvas.toDataURL('image/png');a.click();};
+window.addEventListener('resize',()=>{resize();update();});
+async function load(){
+ try{
+   const res=await fetch('./data/downtown.json',{cache:'no-store'});if(!res.ok)throw Error('Dataset HTTP '+res.status);
+   const json=await res.json();for(const element of json.elements||[]){
+     if(!element.geometry)continue;const points=element.geometry.map(toWorld);const tags=element.tags||{};
+     if(tags.highway){const w=tags.highway==='primary'?15:tags.highway==='service'?6:10;roads.push({p:points,w});}
+     else if(tags.building&&points.length>=4){
+       const hRaw=Number.parseFloat(tags.height),floors=Number.parseFloat(tags['building:levels']);
+       const hasHeight=Number.isFinite(hRaw)&&hRaw>0||Number.isFinite(floors)&&floors>0;
+       const h=Number.isFinite(hRaw)&&hRaw>0?hRaw:Number.isFinite(floors)&&floors>0?floors*3.2:8+element.id%23;
+       const id=Math.abs(element.id||1),cx=points.reduce((s,p)=>s+p.x,0)/points.length,cz=points.reduce((s,p)=>s+p.z,0)/points.length;
+       const b={points,id,cx,cz,h:Math.min(90,h),color:palette[id%palette.length],roof:roofs[id%roofs.length],name:tags.name||'Downtown building',estimated:!hasHeight};
+       buildings.push(b);if(id===59516616)fox=b;
+     }
+   }
+   if(!buildings.length||!roads.length)throw Error('Geometry incomplete');
+   status.textContent='Illustrated downtown · '+buildings.length+' buildings · '+roads.length+' roads · No AI redraws';
+   update();
+ }catch(error){status.textContent='Map unavailable: '+error.message+' · Try reloading';console.error(error);}
+}
+resize();reset();load();
+})();
