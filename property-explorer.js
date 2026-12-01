@@ -36,7 +36,7 @@ function draw(){
  for(const r of records){
   const region=polyPath(r.p);if(!region)continue;
   const focus=selected?.apn===r.apn;
-  ctx.fillStyle=focus?'#f1bf5e61':'#4d9d886';
+  ctx.fillStyle=focus?'#f1bf5e61':'#4d9d8830';
   ctx.strokeStyle=focus?'#de8753':'#4f8d7b';
   ctx.lineWidth=focus?3:Math.max(.85,Math.min(2.1,zoom*1.1));
   ctx.fill(region.path);ctx.stroke(region.path);
