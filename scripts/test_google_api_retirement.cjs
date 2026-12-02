@@ -5,7 +5,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=path=>fs.readFileSync(path,'utf8');
 const home=read('index.html');
-const three=read('three.html');
+assert(!fs.existsSync('three.html'),'Retired standalone Three.js viewer must remain removed');
+assert(!fs.existsSync('main.js'),'Retired WebGL source must remain removed');
 const direct=read('google-3d.html');
 const photoreal=read('photoreal/index.html');
 const app=read('photoreal/app.js');
@@ -13,7 +14,7 @@ const config=read('photoreal/config.js');
 const backend=read('photoreal/server/index.mjs');
 
 assert(!home.includes('google-3d.html'),'Main map must not link to retired paid viewer');
-assert(!three.includes('google-3d.html'),'Three.js viewer must not link to paid Google viewer');
+assert(!home.includes('three.html'),'Main map must not link to removed 3D miniature');
 for(const [name,html] of [['google-3d.html',direct],['photoreal/index.html',photoreal]]){
  assert(/retired/i.test(html),name+' must clearly announce retirement');
  assert(!/Cesium(?:\.js)?|tile\.googleapis\.com|tileset|apiKey|keyForm|photoreal\/app\.js/i.test(html),
