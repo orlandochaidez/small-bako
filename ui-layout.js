@@ -1,19 +1,21 @@
-/* Small Bako overlay layout manager.
- * Uses actual header / toolbar / weather sizes instead of hard-coded top
- * positions. Panels do not fight the compass, toolbar or each other on phones.
- * No map geometry or data-fetch behavior is changed.
+/* Keep all Small Bako panels separated with a compact hamburger dock.
+ * Panels may be fully hidden, without reserving their old large screen area.
+ * The dock button (not the normally hidden drawer) defines the footer reserve.
  */
 (()=>{
 'use strict';
 const root=document.documentElement;
 const header=document.querySelector('header');
-const nav=document.querySelector('nav');
+const headerShow=document.getElementById('showHeader');
+const menuToggle=document.getElementById('menuToggle');
+const menu=document.getElementById('mapMenu');
 const live=document.getElementById('bakoLive');
+const liveShow=document.getElementById('showWeather');
 const info=document.getElementById('info');
 const businesses=document.getElementById('businessPanel');
 const liveCollapse=document.getElementById('liveCollapse');
 const businessClose=document.getElementById('businessClose');
-if(!header||!nav||!live||!info||!businesses)return;
+if(!header||!menuToggle||!live||!info||!businesses)return;
 let scheduled=false;
 let beforeInfo=!info.hidden,beforeBusiness=!businesses.hidden;
 let beforeCollapsed=live.classList.contains('collapsed');
@@ -24,14 +26,19 @@ function setVar(name,value){
 }
 function measure(){
  scheduled=false;
- const headerBottom=Math.ceil(header.getBoundingClientRect().bottom)+10;
- const footer=Math.ceil(innerHeight-nav.getBoundingClientRect().top)+8;
+ // The left restore chip occupies much less room than the full header.
+ const headerBottom=header.hidden
+  ?Math.ceil((headerShow?.getBoundingClientRect().bottom||46)+12)
+  :Math.ceil(header.getBoundingClientRect().bottom+10);
+ // Menu drawer is hidden until requested. The fixed button always determines
+ // the safe area below weather, info and business cards.
+ const footer=Math.ceil(innerHeight-menuToggle.getBoundingClientRect().top)+10;
  setVar('--header-bottom',headerBottom);
  setVar('--nav-reserve',footer);
- // The right-side weather panel is always below the header and above the
- // swipeable map toolbar. Keep the property / business cards ABOVE weather.
- const weatherTop=live.getBoundingClientRect().top;
- setVar('--panel-space',Math.max(36,weatherTop-headerBottom-12));
+ const weatherTop=live.hidden
+  ?innerHeight-footer-14
+  :live.getBoundingClientRect().top;
+ setVar('--panel-space',Math.max(105,weatherTop-headerBottom-12));
 }
 function schedule(){
  if(scheduled)return;
@@ -42,19 +49,16 @@ function reconcile(){
  const currentBusiness=!businesses.hidden;
  const collapsed=live.classList.contains('collapsed');
  if(small()){
-  // Opening a map card closes competing cards and reduces the weather stack.
-  // Visitors can reopen weather: doing so closes the active map card instead
-  // of allowing weather to obscure its content.
   const newInfo=currentInfo&&!beforeInfo;
   const newBusiness=currentBusiness&&!beforeBusiness;
-  const reopenedWeather=!collapsed&&beforeCollapsed;
+  const reopenedWeather=!live.hidden&&!collapsed&&beforeCollapsed;
   if(reopenedWeather&&(currentInfo||currentBusiness)){
    if(currentInfo)info.hidden=true;
    if(currentBusiness)businessClose?.click();
   }else{
    if(newInfo&&currentBusiness)businessClose?.click();
    else if(newBusiness&&currentInfo)info.hidden=true;
-   if((newInfo||newBusiness)&&!live.classList.contains('collapsed'))liveCollapse?.click();
+   if(!live.hidden&&(newInfo||newBusiness)&&!live.classList.contains('collapsed'))liveCollapse?.click();
   }
  }
  beforeInfo=!info.hidden;
@@ -63,18 +67,26 @@ function reconcile(){
  schedule();
 }
 const resizes=new ResizeObserver(schedule);
-for(const item of [header,nav,live,info,businesses])resizes.observe(item);
-new MutationObserver(reconcile).observe(info,{attributes:true,attributeFilter:['hidden']});
-new MutationObserver(reconcile).observe(businesses,{attributes:true,attributeFilter:['hidden']});
-new MutationObserver(reconcile).observe(live,{attributes:true,attributeFilter:['class']});
+for(const item of [header,headerShow,menuToggle,menu,live,liveShow,info,businesses].filter(Boolean))
+ resizes.observe(item);
+const observer=new MutationObserver(reconcile);
+observer.observe(info,{attributes:true,attributeFilter:['hidden']});
+observer.observe(businesses,{attributes:true,attributeFilter:['hidden']});
+observer.observe(live,{attributes:true,attributeFilter:['class','hidden']});
+observer.observe(header,{attributes:true,attributeFilter:['hidden']});
+observer.observe(menuToggle,{attributes:true,attributeFilter:['aria-expanded']});
 window.addEventListener('resize',()=>{reconcile();schedule();});
 window.addEventListener('orientationchange',schedule);
+window.addEventListener('small-bako-ui-layout-changed',schedule);
 document.fonts?.ready.then(schedule);
 window.smallBakoLayoutState=()=>({
- headerBottom:header.getBoundingClientRect().bottom,
- navTop:nav.getBoundingClientRect().top,
- weatherTop:live.getBoundingClientRect().top,
- weatherBottom:live.getBoundingClientRect().bottom,
+ headerBottom:header.hidden?(headerShow?.getBoundingClientRect().bottom||0):header.getBoundingClientRect().bottom,
+ navTop:menuToggle.getBoundingClientRect().top,
+ menuOpen:!!menu&&!menu.hidden,
+ weatherVisible:!live.hidden,
+ headerVisible:!header.hidden,
+ weatherTop:live.hidden?null:live.getBoundingClientRect().top,
+ weatherBottom:live.hidden?null:live.getBoundingClientRect().bottom,
  infoVisible:!info.hidden,businessVisible:!businesses.hidden,
  weatherCollapsed:live.classList.contains('collapsed'),
  compact:small(),compassDocked:header.contains(document.getElementById('compassWidget'))
