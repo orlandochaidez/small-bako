@@ -1,0 +1,31 @@
+name: Guard against paid Google 3D reactivation
+on:
+  pull_request:
+    paths:
+      - 'google-3d.html'
+      - 'photoreal/**'
+      - 'three.html'
+      - 'index.html'
+      - 'scripts/test_google_api_retirement.cjs'
+      - '.github/workflows/test-google-api-retirement.yml'
+  push:
+    paths:
+      - 'google-3d.html'
+      - 'photoreal/**'
+      - 'three.html'
+      - 'index.html'
+      - 'scripts/test_google_api_retirement.cjs'
+      - '.github/workflows/test-google-api-retirement.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  no-google-tiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test_google_api_retirement.cjs
