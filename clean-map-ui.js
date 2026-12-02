@@ -36,13 +36,13 @@ const notify=()=>{
 };
 const setInfoVisible=(on,persist=true)=>{
  header.hidden=!on;headerShow.hidden=!!on;
- headerShow.setAttribute('aria-expanded',String(!on));
+ headerShow.setAttribute('aria-expanded',String(!!on));
  if(persist)store(HEADER_KEY,!on);
  notify();
 };
 const setWeatherVisible=(on,persist=true)=>{
  weather.hidden=!on;weatherShow.hidden=!!on;
- weatherShow.setAttribute('aria-expanded',String(!on));
+ weatherShow.setAttribute('aria-expanded',String(!!on));
  if(persist)store(WEATHER_KEY,!on);
  notify();
 };
@@ -76,10 +76,18 @@ const showPanels=()=>{
 toggle.addEventListener('click',()=>setMenuOpen(!menuOpen));
 menuClose?.addEventListener('click',()=>setMenuOpen(false));
 backdrop.addEventListener('click',()=>setMenuOpen(false));
-headerHide?.addEventListener('click',()=>setInfoVisible(false));
-headerShow.addEventListener('click',()=>setInfoVisible(true));
-weatherHide?.addEventListener('click',()=>setWeatherVisible(false));
-weatherShow.addEventListener('click',()=>setWeatherVisible(true));
+headerHide?.addEventListener('click',()=>{
+ setInfoVisible(false);headerShow.focus({preventScroll:true});
+});
+headerShow.addEventListener('click',()=>{
+ setInfoVisible(true);headerHide?.focus({preventScroll:true});
+});
+weatherHide?.addEventListener('click',()=>{
+ setWeatherVisible(false);weatherShow.focus({preventScroll:true});
+});
+weatherShow.addEventListener('click',()=>{
+ setWeatherVisible(true);weatherHide?.focus({preventScroll:true});
+});
 clean?.addEventListener('click',cleanMap);
 restore?.addEventListener('click',showPanels);
 // Keep the menu unobtrusive after selecting a feature. Open the left header
