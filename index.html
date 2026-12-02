@@ -215,10 +215,31 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
 #info .explorerFacts{border-top:1px solid #cbdacb;margin-top:8px;padding-top:7px}
 #info .explorerFacts small{display:block;color:#64796d;line-height:1.45}
 #info .explorerFacts a{display:block;margin-top:6px;font-weight:650}
+
+/* OFF by default. Only the official city zoning layer colors this canvas. */
+#zoningLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#zoningFilters{margin-top:10px;padding-top:10px;border-top:1px solid #cddbd1;min-width:0}
+#zoningFilters[hidden]{display:none}
+.zoneTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.zoneTop strong{font-size:12px}
+#zoningAll{font-size:10px;min-height:27px;padding:4px 9px;box-shadow:none;background:#eef5e9}
+#zoningChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0 6px}
+.zoneChoice{display:flex;align-items:center;gap:6px;min-width:0;padding:6px;border:1px solid #d4dfd2;border-radius:8px;background:#fafbf5;font:650 11px system-ui;cursor:pointer}
+.zoneChoice input{accent-color:#416e60;cursor:pointer;margin:0;flex-shrink:0}
+.zoneDot{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid #24453d40}
+.zoneChoice span:last-child{min-width:0;overflow-wrap:anywhere}
+.zoneChoice:has(input:not(:checked)){opacity:.52;background:#eee}
+#zoningStatus,.zoneDisclaimer{display:block;font-size:10px;line-height:1.35;color:#5b7869;margin-top:5px}
+#zoningFilters>a{display:inline-block;font-size:10px;margin-top:5px;font-weight:650}
+#zoningFilters{max-height:min(33dvh,255px);overflow-y:auto;overscroll-behavior:contain}
+header:has(#zoningFilters:not([hidden])){max-height:min(70dvh,650px);overflow-y:auto;overscroll-behavior:contain}
+#info .zoningFacts{margin-top:9px;border-top:1px solid #cbdacb;padding-top:8px;font-size:11px;line-height:1.5}
+#info .zoningFacts small{display:block;color:#60776e;font-size:10px;line-height:1.4}
+#info .zoningFacts a{display:block;font-size:10px;font-weight:650;margin:5px 0}
 </style>
 </head>
 <body>
-<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="propertyLayer" aria-hidden="true"></canvas><canvas id="getRoutesLayer" aria-hidden="true"></canvas><canvas id="streetDetailLayer" aria-hidden="true"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="lightingLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
+<canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="zoningLayer" aria-hidden="true"></canvas><canvas id="propertyLayer" aria-hidden="true"></canvas><canvas id="getRoutesLayer" aria-hidden="true"></canvas><canvas id="streetDetailLayer" aria-hidden="true"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="lightingLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
 <header><div class="masthead"><h1>🌴 Small Bako</h1>
 <div id="compassWidget" aria-label="Small Bako map orientation">
  <button id="compassRose" type="button" aria-label="Map compass: see true north direction" aria-expanded="false" aria-controls="compassTip" title="True north on this fixed isometric map. Click for directions.">
@@ -251,7 +272,14 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
  <button type="button" id="searchClear" aria-label="Clear map search">×</button></div>
  <small id="searchStatus" role="status" aria-live="polite">Search businesses, streets, landmarks, addresses &amp; APNs</small>
  <div id="searchResults" role="listbox" aria-label="Mapped search suggestions" hidden></div>
-</div></header>
+</div>
+<section id="zoningFilters" aria-label="Optional zoning categories" hidden>
+ <div class="zoneTop"><strong>🏘️ Official zoning</strong><button id="zoningAll" type="button" title="Show all mapped zoning categories">Select all</button></div>
+ <div id="zoningChoices" role="group" aria-label="Select zoning groups to color on the city map"></div>
+ <small id="zoningStatus" role="status" aria-live="polite">Zoning is off by default.</small>
+ <small class="zoneDisclaimer">City GIS zoning districts · translucent illustrative colors · not a legal zoning determination. Verify current allowed uses.</small>
+ <a href="https://gis.bakersfieldcity.us/webmaps/rest/services/General/LandUse/MapServer/7" target="_blank" rel="noopener noreferrer">Official Bakersfield zoning GIS</a>
+</section></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
  <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
@@ -361,6 +389,7 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
 <button id="brundage" title="Jump to Brundage Lane &amp; South Chester Avenue">↧ Brundage Ln</button>
 <button id="wholeArea" title="Show Downtown through Brundage Lane">🗺️ Full Area</button>
 <button id="streetCheck" type="button" aria-pressed="false" title="Click mapped roads to inspect real OSM names and road types">🛣️ Street Check</button>
+<button id="zoningToggle" type="button" aria-pressed="false" aria-controls="zoningFilters" aria-expanded="false" title="Optional official Bakersfield zoning overlay; off by default">🏘️ Zoning</button>
 <button id="propertyExplorerToggle" type="button" aria-pressed="false" title="Show genuine city-mapped parcel outlines linked to Kern APNs, no owner identities">🏠 Property Explorer</button>
 <button id="getRoutesToggle" type="button" aria-pressed="false" title="Show published GET scheduled route shapes, not live vehicle positions">🚌 GET routes</button>
 <button id="streetDetailToggle" type="button" aria-pressed="true" title="Show only mapped OSM crossings, signals, walkways, trees, entrances and surface parking; miniature symbols are illustrative">🚦 Hide street details</button>
@@ -377,6 +406,6 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./ui-layout.js?v=1" defer></script><script src="./property-explorer.js?v=1" defer></script><script src="./get-routes.js?v=1" defer></script><script src="./search.js?v=2" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./ui-layout.js?v=1" defer></script><script src="./zoning.js?v=1" defer></script><script src="./property-explorer.js?v=1" defer></script><script src="./get-routes.js?v=1" defer></script><script src="./search.js?v=2" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
