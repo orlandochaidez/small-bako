@@ -12,6 +12,10 @@ assert(data.features.some(f=>f.category==='commercial'));
 assert(data.features.some(f=>f.category==='residential'));
 assert(data.features.every(f=>Number.isInteger(f.id)&&f.code&&f.geometry.length));
 assert(!data.features.some(f=>f.owner||f.mailing));
+async function toolbarClick(page,id){
+ if(!await page.locator('#mapMenu').isVisible())await page.locator('#menuToggle').click();
+ await page.locator('#'+id).click();
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
  try{
@@ -30,7 +34,7 @@ assert(!data.features.some(f=>f.owner||f.mailing));
    assert.equal(zoningRequests.length,0,'Zoning data must not download on initial page');
    assert.equal(await page.locator('#zoningFilters').isVisible(),false);
    assert.equal(await page.locator('#zoningToggle').getAttribute('aria-pressed'),'false');
-   await page.locator('#zoningToggle').click();
+   await toolbarClick(page,'zoningToggle');
    await page.waitForFunction(()=>smallBakoZoningState().ready,{timeout:18000});
    const enabled=await page.evaluate(()=>smallBakoZoningState());
    assert.equal(enabled.enabled,true);
@@ -92,15 +96,15 @@ assert(!data.features.some(f=>f.owner||f.mailing));
     'Done must close only category picker, not the zone overlay');
    await page.locator('#zoningFilterShow').click();
    assert.equal(await page.locator('#zoningFilters').isVisible(),true);
-   await page.locator('#zoningToggle').click();
+   await toolbarClick(page,'zoningToggle');
    assert.equal((await page.locator('#zoningFilters').isVisible()),false);
    assert.equal((await page.evaluate(()=>smallBakoZoningState())).enabled,false);
    assert.equal(await page.locator('#zoningToggle').getAttribute('aria-expanded'),'false');
    // Reopening should not re-fetch or reset user's last explicit choices.
-   await page.locator('#zoningToggle').click();
+   await toolbarClick(page,'zoningToggle');
    assert.equal((await page.evaluate(()=>smallBakoZoningState())).ready,true);
    assert.equal(zoningRequests.length,1);
-   await page.locator('#zoningToggle').click();
+   await toolbarClick(page,'zoningToggle');
    if(errors.length)throw Error('Zoning browser page errors: '+errors.join(' | '));
    console.log('PASS: '+width+'x'+height+' default-off zoning, '+data.features.length+
      ' official City polygons, on-demand loading, category selection, true point-zone card');
