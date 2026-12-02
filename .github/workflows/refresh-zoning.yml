@@ -1,0 +1,63 @@
+name: Refresh verified Bakersfield zoning layer
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '38 16 13 * *'
+  push:
+    paths:
+      - 'scripts/fetch_zoning.py'
+      - '.github/workflows/refresh-zoning.yml'
+permissions:
+  contents: write
+concurrency:
+  group: small-bako-zoning
+  cancel-in-progress: false
+jobs:
+  official-zones:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install public GIS polygon library
+        run: python -m pip install --disable-pip-version-check 'shapely>=2.1,<3'
+      - name: Download real official Bakersfield zoning district geometry
+        run: |
+          python -m py_compile scripts/fetch_zoning.py
+          python scripts/fetch_zoning.py
+      - name: Verify provenance, valid codes and map-limited coordinates
+        run: |
+          python - <<'PY'
+          import json,os,re
+          p='data/zoning.json';d=json.load(open(p))
+          assert d['source_url']=='https://gis.bakersfieldcity.us/webmaps/rest/services/General/LandUse/MapServer/7'
+          assert os.path.getsize(p)<1_300_000
+          assert len(d['features'])>=5
+          permitted={'residential','commercial','industrial','mixed','public','open_space','other'}
+          assert all(x['category'] in permitted and x['code'] and x['geometry'] for x in d['features'])
+          assert all(-119.02651<=lon<=-119.01149 and 35.35249<=lat<=35.37921
+               for f in d['features'] for poly in f['geometry']
+               for ring in poly for lat,lon in ring)
+          assert all('owner' not in f and 'mailing' not in f for f in d['features'])
+          print('PASS:',len(d['features']),'actual zoning features',d['categories'])
+          PY
+      - name: Publish compact zoning dataset without owner data
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/zoning.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish official city zoning districts for optional Small Bako overlay"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
