@@ -7,11 +7,28 @@ if(new URLSearchParams(location.search).has('bake'))return;
 const canvas=document.getElementById('propertyLayer'),toggle=document.getElementById('propertyExplorerToggle');
 const ctx=canvas?.getContext('2d');if(!canvas||!toggle||!ctx)return;
 const info=document.getElementById('info');
+const filters=document.getElementById('propertyFilters');
+const candidateToggle=document.getElementById('candidateOnly');
+const minAreaControl=document.getElementById('propertyMinArea');
+const filterStatus=document.getElementById('propertyStatus');
 const ORIGINAL={lat:35.3741,lon:-119.0192};
 const LON=111320*Math.cos(ORIGINAL.lat*Math.PI/180),LAT=111132;
 const official='https://gis.bakersfieldcity.us/webmaps/rest/services/General/Cadastre/MapServer/1';
 const search='https://www.kerncounty.com/government/departments/assessor-recorder/property/assessor-property-search';
 let enabled=false,ready=false,loading=false,records=[],selected=null,visible=[],w=0,h=0,dpr=1,queued=false,error='';
+let candidateOnly=false,minSqft=0,classificationReady=false,candidateCount=0;
+const isCandidate=r=>r.has_mapped_building===false;
+const matchesFilters=r=>(!candidateOnly||isCandidate(r))&&(!minSqft||(Number.isFinite(r.approx_sqft)&&r.approx_sqft>=minSqft));
+function updateFilterStatus(){
+ if(!filterStatus)return;
+ if(error){filterStatus.textContent='GIS data unavailable: '+error;return;}
+ if(loading){filterStatus.textContent='Loading official parcel lines…';return;}
+ if(!ready){filterStatus.textContent='Turn on Property Explorer to load public GIS parcels.';return;}
+ const count=records.filter(matchesFilters).length;
+ filterStatus.textContent=classificationReady
+  ? count.toLocaleString('en-US')+' displayed · '+candidateCount.toLocaleString('en-US')+' possible unbuilt lots in '+records.length.toLocaleString('en-US')+' APNs'
+  : records.length.toLocaleString('en-US')+' building-linked parcels · expanded GIS snapshot pending';
+}
 const world=coord=>({x:(coord[1]-ORIGINAL.lon)*LON,z:-(coord[0]-ORIGINAL.lat)*LAT});
 const state=()=>window.smallBakoTrafficState?.();
 function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);schedule();}
@@ -34,10 +51,11 @@ function draw(){
  const zoom=map.zoom;
  ctx.lineJoin='round';ctx.lineWidth=Math.max(.85,Math.min(2.2,zoom*1.15));
  for(const r of records){
+  if(!matchesFilters(r))continue;
   const region=polyPath(r.p);if(!region)continue;
   const focus=selected?.apn===r.apn;
-  ctx.fillStyle=focus?'#f1bf5e61':'#4d9d8830';
-  ctx.strokeStyle=focus?'#de8753':'#4f8d7b';
+  ctx.fillStyle=focus?'#f1bf5e61':isCandidate(r)?'#e8b45958':'#4d9d8830';
+  ctx.strokeStyle=focus?'#de8753':isCandidate(r)?'#b67b29':'#4f8d7b';
   ctx.lineWidth=focus?3:Math.max(.85,Math.min(2.1,zoom*1.1));
   ctx.fill(region.path);ctx.stroke(region.path);
   visible.push({...r,...region});
@@ -63,8 +81,9 @@ function inspect(record){
  facts.append(label('Parcel APN',record.apn));
  if(record.address)facts.append(label('Mapped site address',record.address));
  if(Number.isFinite(record.approx_sqft))facts.append(label('Approx. parcel area',new Intl.NumberFormat('en-US').format(record.approx_sqft)+' sq ft'));
+ if(classificationReady)facts.append(label('Mapped building footprint',isCandidate(record)?'Not detected — research candidate':'Detected in mapped sources'));
  const note=document.createElement('small');
- note.textContent='City GIS property outline, visually simplified. One parcel may include several buildings. Owner names are NOT available in the public layer; lot area is approximate, not a survey.';
+ note.textContent='City GIS outline, visually simplified. No mapped building is NOT proof that land is vacant, buildable, or accessible. Mapped footprints can be incomplete or outdated. Owner names are NOT available in the public layer; lot area is approximate, not a survey.';
  facts.append(note,makeLink('Kern County property search',search),makeLink('Official Bakersfield parcel GIS',official));
  const btn=document.createElement('button');btn.type='button';btn.textContent='Copy APN';btn.style.marginTop='8px';
  btn.addEventListener('click',()=>{
@@ -90,7 +109,7 @@ function hitTest(x,y){
 }
 async function load(){
  if(loading||ready)return;
- loading=true;error='';
+ loading=true;error='';updateFilterStatus();
  try{
   const response=await fetch('./data/property-outlines.json',{cache:'default'});
   if(!response.ok)throw Error('Official parcel shapes not published yet (HTTP '+response.status+')');
@@ -99,17 +118,31 @@ async function load(){
      !String(data.source_url).startsWith('https://gis.bakersfieldcity.us/'))throw Error('Invalid cadastral source data');
   records=data.parcels.filter(r=>/^\d{8}$/.test(r.apn)&&Array.isArray(r.geometry)&&r.geometry.length>=4)
    .map(r=>({...r,p:r.geometry.map(world)}));
-  ready=true;schedule();
+  if(records.length<350)throw Error('Too few valid official cadastral features');
+  classificationReady=data.classification_complete===true&&records.every(r=>typeof r.has_mapped_building==='boolean');
+  candidateCount=classificationReady?records.filter(isCandidate).length:0;
+  if(candidateToggle)candidateToggle.disabled=!classificationReady;
+  ready=true;updateFilterStatus();schedule();
  }catch(e){error=e.message;console.warn('Property Explorer:',error);}
- finally{loading=false;}
+ finally{loading=false;updateFilterStatus();}
 }
 function setEnabled(value){
  enabled=!!value;
  toggle.setAttribute('aria-pressed',String(enabled));
  toggle.textContent=enabled?'🏠 Hide parcels':'🏠 Property Explorer';
+ if(filters)filters.hidden=!enabled;
  if(enabled)load();else selected=null;
- schedule();
+ updateFilterStatus();schedule();
 }
+function onFilterChange(){
+ if(!classificationReady&&candidateToggle){candidateToggle.checked=false;candidateOnly=false;}
+ else candidateOnly=!!candidateToggle?.checked;
+ minSqft=Math.max(0,Number(minAreaControl?.value)||0);
+ if(selected&&!matchesFilters(selected)){selected=null;info.hidden=true;}
+ updateFilterStatus();schedule();
+}
+candidateToggle?.addEventListener('change',onFilterChange);
+minAreaControl?.addEventListener('change',onFilterChange);
 toggle.addEventListener('click',()=>setEnabled(!enabled));
 window.addEventListener('resize',resize);
 window.addEventListener('small-bako-view-changed',schedule);
@@ -117,6 +150,7 @@ window.addEventListener('small-bako-roads-ready',schedule);
 window.SmallBakoPropertyExplorer={hitTest,showApn:apn=>{const record=records.find(x=>x.apn===apn);if(record)inspect(record);return!!record;}};
 window.smallBakoPropertyState=()=>({
  enabled,ready,loading,error,parcelCount:records.length,visible:visible.length,
+ classificationReady,candidateCount,candidateOnly,minSqft,matchingCount:records.filter(matchesFilters).length,
  selectedApn:selected?.apn||null,ownerData:false,source:official
 });
 resize();
