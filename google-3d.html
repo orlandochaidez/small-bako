@@ -1,149 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Small Bako — Photorealistic Aerial 3D</title>
-  <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/cesiumjs/1.105/Build/Cesium/Widgets/widgets.css">
-  <script src="https://ajax.googleapis.com/ajax/libs/cesiumjs/1.105/Build/Cesium/Cesium.js"></script>
-  <style>
-    *{box-sizing:border-box}html,body,#map{width:100%;height:100%;margin:0}body{background:#101b21;color:#f8f4e9;font:14px system-ui,sans-serif}
-    #map{position:absolute;inset:0}.panel{position:absolute;top:18px;left:18px;z-index:3;background:#18272de8;max-width:min(410px,calc(100vw - 36px));padding:17px 19px;border:1px solid #ffffff3a;border-radius:16px;box-shadow:0 7px 28px #0008}
-    h1{font-size:21px;margin:0 0 5px}.description{color:#c6d6d6;margin:0 0 13px;font-size:12px;line-height:1.5}input{width:100%;padding:11px;background:#f6f4e9;color:#16282a;border-radius:8px;border:0;font:inherit}button,.back{display:inline-block;background:#d0e9d3;color:#12302c;border:0;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:700;text-decoration:none}button:disabled{opacity:.6;cursor:wait}
-    .remember{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:12px;color:#d5e2dc}.remember input{width:auto;accent-color:#d0e9d3}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.back{background:#f7f4e6}.note{font-size:11px;color:#bed0cf;margin:10px 0 0;line-height:1.5}#status{font-size:12px;color:#fff0b8;margin:10px 0 0;line-height:1.5}
-    .editor{margin-top:13px;border-top:1px solid #ffffff39;padding-top:12px}.editor summary{cursor:pointer;font-weight:750}.editor label{font-size:12px;color:#d8e6dc;display:block;margin:8px 0 4px}.editor input:not([type=file]),.editor select{background:#f6f4e9;color:#16282a;width:100%;padding:9px;border:0;border-radius:8px;font:inherit}.editor .actions{margin-top:8px}.world-item{display:flex;align-items:center;gap:5px;padding:4px 0;font-size:12px}.world-item span{flex:1;min-width:0;overflow-wrap:anywhere}.world-item button{padding:4px 7px}.world-list{max-height:140px;overflow:auto;margin-top:7px}.editor-file{display:none}.editor-file-label{background:#f7f4e6;color:#12302c;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:700;display:inline-block!important;margin:0!important}.editor-status{color:#fff0b8;font-size:11px;line-height:1.4;margin:9px 0 0}
-.viewbar{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.viewbar button{font-size:12px;padding:9px 10px;background:#fff0cd}.viewbar button[aria-pressed="true"]{background:#8ccfba}.panel.collapsed{width:auto;max-width:295px}.panel.collapsed form,.panel.collapsed .editor,.panel.collapsed .note,.panel.collapsed .description,.panel.collapsed #status{display:none}.panel.collapsed .viewbar{margin-top:8px}.panel.collapsed h1{font-size:15px}
-    .cesium-widget-credits{z-index:2!important}.cesium-viewer-bottom{bottom:8px!important}
-    @media(max-width:600px){.panel{top:8px;left:8px;max-width:calc(100vw - 16px);padding:12px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>Small Bako — Google 3D retired</title>
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#dce9df;color:#203c34;font:16px system-ui,sans-serif}main{max-width:480px;margin:20px;padding:28px;border-radius:16px;background:#fffdf7;box-shadow:0 8px 28px #0001}a{color:#235e50;font-weight:bold}p{line-height:1.55}</style>
 </head>
-<body>
-  <div id="map"></div>
-  <section class="panel" aria-label="Google 3D controls">
-    <h1>🌴 Small Bako — Aerial 3D</h1>
-    <p class="description">See real aerial-style buildings in Downtown Bakersfield, streamed live from Google. No Google imagery is stored or rebaked. API usage may be billable.</p>
-    <form id="keyForm">
-      <label for="apiKey">Google Maps Platform Map Tiles API key</label>
-      <input id="apiKey" type="password" placeholder="Paste restricted browser API key" autocomplete="off" spellcheck="false" required>
-      <label class="remember"><input type="checkbox" id="remember"> Remember this key on this device (browser storage)</label>
-      <div class="actions">
-        <button id="load" type="submit">Load Google 3D</button>
-        <button id="center" type="button" disabled>⌖ Downtown</button>
-        <a class="back" href="./">← Miniature map</a>
-      </div>
-    </form>
-    <div class="viewbar" role="group" aria-label="3D camera controls">
-      <button id="viewAerial" type="button" aria-pressed="true">🛰️ Aerial</button>
-      <button id="viewPerspective" type="button" aria-pressed="false">🏙️ Perspective</button>
-      <button id="viewNear" type="button">＋ Closer</button>
-      <button id="viewFar" type="button">－ Wider</button>
-      <button id="togglePanel" type="button" aria-expanded="true">▴ Hide controls</button>
-    </div>
-    <p id="status" role="status">Your key is never committed to GitHub. If you choose Remember, it is stored in this browser on this device and automatically reused; otherwise it is only used for the current session. Tiles stream from Google and may incur charges.</p>
-    <details class="editor" open>
-      <summary>🛠️ Build the world · <span id="objectCount">0 saved</span></summary>
-      <label for="objectName">Object name</label>
-      <input id="objectName" type="text" maxlength="100" value="My Bakersfield landmark" placeholder="Name">
-      <label for="objectKind">Type</label>
-      <select id="objectKind">
-        <option value="landmark">📍 Landmark marker</option>
-        <option value="tree">🌴 Tree marker</option>
-        <option value="note">📝 Note marker</option>
-        <option value="block">🏠 Miniature block placeholder</option>
-      </select>
-      <div class="actions">
-        <button id="placeObject" type="button">＋ Place on map</button>
-        <button id="exportWorld" type="button">↓ Export world JSON</button>
-        <label for="importWorld" class="editor-file-label">↑ Import JSON</label>
-        <input id="importWorld" class="editor-file" type="file" accept=".json,application/json">
-      </div>
-      <div id="objectList" class="world-list"></div>
-      <p id="editorStatus" class="editor-status" role="status">Add an object by clicking a visible 3D surface. Saved locally on this device; export JSON to keep a shareable project backup.</p>
-    </details>
-    <p class="note">Google 3D coverage may vary. Tile credits and Google attribution remain visible inside the map. Restrict your key to the Map Tiles API and your website.</p>
-  </section>
-  <script>
-    (() => {
-      const status=document.querySelector('#status'),loadButton=document.querySelector('#load'),centerButton=document.querySelector('#center');
-      let viewer=null,tileset=null,mode='aerial',aerialWidth=800;
-      const centerLon=-119.0187,centerLat=35.3733;
-      const aerialButton=document.querySelector('#viewAerial'),perspectiveButton=document.querySelector('#viewPerspective'),panel=document.querySelector('.panel');
-      const setMode=(next)=>{
-        mode=next;
-        aerialButton.setAttribute('aria-pressed',String(next==='aerial'));
-        perspectiveButton.setAttribute('aria-pressed',String(next==='perspective'));
-        if(!viewer)return;
-        try{
-          if(next==='aerial'){
-            viewer.camera.switchToOrthographic();
-            viewer.camera.frustum.width=aerialWidth;
-          }else viewer.camera.switchToPerspective();
-          viewer.camera.setView({
-            destination:Cesium.Cartesian3.fromDegrees(centerLon,centerLat,1500),
-            orientation:{heading:0,pitch:Cesium.Math.toRadians(-48),roll:0}
-          });
-          viewer.scene.requestRender();
-        }catch(err){status.textContent='Camera mode error: '+(err?.message||err);}
-      };
-      aerialButton.addEventListener('click',()=>setMode('aerial'));
-      perspectiveButton.addEventListener('click',()=>setMode('perspective'));
-      document.querySelector('#viewNear').addEventListener('click',()=>{
-        aerialWidth=Math.max(140,aerialWidth/1.7);
-        if(mode==='aerial')setMode('aerial');else viewer?.camera.zoomIn(240);
-      });
-      document.querySelector('#viewFar').addEventListener('click',()=>{
-        aerialWidth=Math.min(5000,aerialWidth*1.7);
-        if(mode==='aerial')setMode('aerial');else viewer?.camera.zoomOut(240);
-      });
-      document.querySelector('#togglePanel').addEventListener('click',()=>{
-        const collapsed=panel.classList.toggle('collapsed');
-        document.querySelector('#togglePanel').textContent=collapsed?'▾ Show controls':'▴ Hide controls';
-        document.querySelector('#togglePanel').setAttribute('aria-expanded',String(!collapsed));
-      });
-      const keyInput=document.querySelector('#apiKey'),remember=document.querySelector('#remember'),keyStorage='small-bako-tiles-key-v1';
-      try{const saved=localStorage.getItem(keyStorage);if(saved){keyInput.value=saved;remember.checked=true;status.textContent='Saved key found on this device. Connecting automatically…';}}catch(err){console.warn('Browser storage unavailable',err);}
-      const downtown=()=>setMode(mode);
-      centerButton.addEventListener('click',downtown);
-      document.querySelector('#keyForm').addEventListener('submit',async event=>{
-        event.preventDefault();
-        const key=keyInput.value.trim();
-        if(!key)return;
-        loadButton.disabled=true;
-        status.textContent='Connecting to Google 3D Tiles…';
-        try{
-          if(!viewer){
-            Cesium.RequestScheduler.requestsByServer['tile.googleapis.com:443']=12;
-            viewer=new Cesium.Viewer('map',{
-              imageryProvider:false,baseLayerPicker:false,geocoder:false,
-              animation:false,timeline:false,homeButton:false,sceneModePicker:false,
-              navigationHelpButton:false,fullscreenButton:false,requestRenderMode:true
-            });
-            // Keep Cesium's globe object available for compatibility, but hide its surface.
-            viewer.scene.globe.show=false;
-          }
-          if(tileset){viewer.scene.primitives.remove(tileset);tileset=null;}
-          tileset=viewer.scene.primitives.add(new Cesium.Cesium3DTileset({
-            url:'https://tile.googleapis.com/v1/3dtiles/root.json?key='+encodeURIComponent(key),
-            showCreditsOnScreen:true,
-            maximumScreenSpaceError:20
-          }));
-          setMode(mode);
-          await tileset.readyPromise;
-          status.textContent='Aerial 3D connected. Drag to explore, scroll to zoom, or choose Closer/Wider. Google tiles stream live and usage may be billable.';
-          centerButton.disabled=false;
-          window.dispatchEvent(new Event('small-bako-viewer-ready'));
-          try{if(remember.checked)localStorage.setItem(keyStorage,key);else localStorage.removeItem(keyStorage);}catch(err){console.warn('Could not save key locally',err);}
-          if(!remember.checked)keyInput.value='';
-        }catch(err){
-          status.textContent='Could not load Google 3D. Check Map Tiles API access, key website restrictions, billing, and Google Cloud quotas. '+(err?.message||'');
-          if(tileset&&viewer){viewer.scene.primitives.remove(tileset);tileset=null;}
-        }finally{loadButton.disabled=false;}
-      });
-      window.smallBakoViewer=()=>viewer;
-      if(remember.checked)document.querySelector('#keyForm').requestSubmit();
-    })();
-  </script>
-  <script src="./world-editor.js?v=2"></script>
-</body>
-</html>
+<body><main>
+<h1>🌴 Google 3D viewer retired</h1>
+<p>This paid-API experiment has been disabled to prevent accidental Google Maps API usage. The main Small Bako miniature map works without any Google Maps API key.</p>
+<p><a href="./">Return to Small Bako</a></p>
+</main>
+<script>
+// Best-effort deletion of a Google 3D key saved by the OLD viewer on this device.
+// Does not transmit or display the key. Google Cloud key revocation is still required.
+try { localStorage.removeItem('small-bako-tiles-key-v1'); } catch (_) {}
+</script>
+</body></html>
