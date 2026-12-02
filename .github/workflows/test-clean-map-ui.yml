@@ -1,0 +1,46 @@
+name: Verify clean map controls and mobile panels
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'clean-map-ui.js'
+      - 'ui-layout.js'
+      - 'scripts/test_clean_map_ui.cjs'
+      - '.github/workflows/test-clean-map-ui.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'clean-map-ui.js'
+      - 'ui-layout.js'
+      - 'scripts/test_clean_map_ui.cjs'
+      - '.github/workflows/test-clean-map-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clean-map-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Chromium for desktop and phone browser checks
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Check JavaScript syntax and run responsive browser tests
+        run: |
+          set -euo pipefail
+          node --check clean-map-ui.js
+          node --check ui-layout.js
+          node --check scripts/test_clean_map_ui.cjs
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/small-bako-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          sleep 2
+          node scripts/test_clean_map_ui.cjs
