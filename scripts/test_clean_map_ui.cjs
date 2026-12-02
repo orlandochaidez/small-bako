@@ -31,6 +31,10 @@ async function clickFeature(page,id){
     'watchlistToggle','getRoutesToggle','streetDetailToggle','zoomIn','zoomOut','trafficToggle',
     'busToggle','trainToggle','aircraftToggle','businessToggle','placeNamesToggle','labelToggle','export'];
    for(const id of ids)assert.equal(await page.locator('#'+id).count(),1,'Preserved button '+id);
+   assert.equal(await page.locator('a[href="./three.html"]').count(),0,
+    'Retired Three.js mini-map must not appear in hamburger menu');
+   assert.equal(await page.locator('nav#mapMenu a.control').count(),0,
+    'Menu must not have dangling links to retired 3D viewers');
    await page.locator('#menuToggle').click();
    assert.equal(await page.locator('#menuToggle').getAttribute('aria-expanded'),'true');
    assert.equal(await page.locator('#mapMenu').isVisible(),true);
