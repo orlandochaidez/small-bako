@@ -1,5 +1,9 @@
 /* Browser-level smoke test for Small Bako's real place and flight layers. */
 const {chromium}=require('playwright');
+async function toolbarClick(page,id){
+ if(!await page.locator('#mapMenu').isVisible())await page.locator('#menuToggle').click();
+ await page.locator('#'+id).click();
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
  try{
@@ -15,7 +19,7 @@ const {chromium}=require('playwright');
   if(officialParcels.matched_buildings<200||
      officialParcels.matched_buildings!==Object.keys(officialParcels.records).length)
    throw Error('Official parcel file incomplete');
-  await page.locator('#fox').click();
+  await page.evaluate(()=>window.smallBakoInspectBuilding(59516616));
   await page.waitForFunction(()=>window.smallBakoParcelState?.().loaded===true&&
     window.smallBakoParcelState().selectedBuildingId==='59516616',{timeout:12000});
   const foxParcel=await page.locator('#propertyInfo').innerText();
@@ -24,7 +28,7 @@ const {chromium}=require('playwright');
      !foxParcel.includes('Owner name: not available')||
      !foxParcel.includes('Kern County property search'))
    throw Error('Fox Theater property card lacks actual source-backed APN and ownership caveat: '+foxParcel);
-  await page.locator('#padre').click();
+  await page.evaluate(()=>window.smallBakoInspectBuilding(59480517));
   await page.waitForFunction(()=>window.smallBakoParcelState?.().selectedBuildingId==='59480517',{timeout:5000});
   const padreParcel=await page.locator('#propertyInfo').innerText();
   if(!officialParcels.records['59480517']?.parcels.some(x=>padreParcel.includes(x.apn)))
@@ -111,7 +115,7 @@ const {chromium}=require('playwright');
   console.log('Real buildings:',geometry.buildingsTotal,'including',cityCount,'official city GIS footprints');
   // Property-card tests focus buildings at 2.3x where vectors are intentional.
   // Return to downtown's tile-level zoom before asserting that baked tiles render.
-  await page.locator('#home').click();
+  await page.keyboard.press('0');
   if(atlasMatches){
    await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
    const startTiles=await page.evaluate(()=>window.smallBakoTileState());
@@ -120,14 +124,14 @@ const {chromium}=require('playwright');
    if(startTiles.failedTiles)throw Error('Some required tiles could not load');
    console.log('Lazy baked tile preview:',startTiles.visibleTiles,'visible,',startTiles.loadedTiles,
     'cached / 70 total');
-   await page.locator('#brundage').click();
+   await page.evaluate(()=>window.smallBakoSearchNavigate({lat:35.3543,lon:-119.0192,zoom:1.1,suppressInfo:true}));
    await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
-   await page.locator('#wholeArea').click();
+   await toolbarClick(page,'wholeArea');
    await page.waitForFunction(()=>window.smallBakoTileState?.().mode==='tiles',{timeout:30000});
    const southernTiles=await page.evaluate(()=>window.smallBakoTileState());
    if(southernTiles.frameCount<=startTiles.frameCount)
     throw Error('Did not paint baked tiles while navigating south');
-   await page.locator('#home').click();
+   await page.keyboard.press('0');
    console.log('PASS: Lazy WebP atlas shows downtown, Brundage and full corridor');
   }else{
    console.log('Atlas is rebuilding; current OSM + city GIS geometry renders as vectors until new WebP imagery passes validation');
@@ -135,7 +139,7 @@ const {chromium}=require('playwright');
 
   // Performance regression: fast pan/zoom keeps OSM coordinates but draws
   // only visible geometry; a brief idle restores full façade detail.
-  await page.locator('#padre').click();
+  await page.evaluate(()=>window.smallBakoInspectBuilding(59480517));
   await page.waitForFunction(()=>window.smallBakoRenderStats?.().visibleBuildings>0,{timeout:12000});
   await page.waitForTimeout(250);
   const closeView=await page.evaluate(()=>window.smallBakoRenderStats());
@@ -147,7 +151,7 @@ const {chromium}=require('playwright');
   console.log('Visible scene geometry:',closeView.visibleBuildings,'/',closeView.buildingsTotal,
     'buildings and',closeView.visibleRoads,'/',closeView.roadsTotal,'roads ·',
     'render',closeView.lastDrawMs,'ms');
-  await page.locator('#home').click();
+  await page.keyboard.press('0');
   const initialZoom=(await page.evaluate(()=>window.smallBakoRenderStats())).zoom;
   await page.mouse.move(600,490);
   for(let i=0;i<12;i++)await page.mouse.wheel(0,2);
@@ -168,24 +172,24 @@ const {chromium}=require('playwright');
   if(dragStats.fastFrame||dragStats.lastDrawMs<0)
    throw Error('Map did not settle from fast-drag preview into full detail');
   console.log('PASS: Coalesced wheel/pan, visible-only OSM geometry, and detailed idle redraw');
-  await page.locator('#home').click();
+  await page.keyboard.press('0');
 
 
   // Real place names should be discoverable without first opening the
   // directory. Only mapped OSM / Overture names are drawn, with collision caps.
   await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().loaded>100,{timeout:30000});
-  await page.locator('#home').click();
+  await page.keyboard.press('0');
   await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().visible>0,{timeout:15000});
   const names=await page.evaluate(()=>window.smallBakoPlaceNameState());
   if(!names.enabled||names.loaded<100||names.visible>37||
      names.labels.some(p=>!['osm','overture'].includes(p.source)))
    throw Error('Source-backed business labels missing or overcrowded: '+JSON.stringify(names).slice(0,600));
-  await page.locator('#placeNamesToggle').click();
+  await toolbarClick(page,'placeNamesToggle');
   await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().visible===0,{timeout:4000});
-  await page.locator('#placeNamesToggle').click();
+  await toolbarClick(page,'placeNamesToggle');
   await page.waitForFunction(()=>window.smallBakoPlaceNameState?.().visible>0,{timeout:4000});
   console.log('PASS: '+names.loaded+' mapped place records; sparse, toggleable real name labels on city map');
-  await page.locator('#businessToggle').click();
+  await toolbarClick(page,'businessToggle');
   await page.waitForFunction(()=>document.querySelectorAll('#businessList .businessItem').length>0,{timeout:30000});
   const count=await page.locator('#businessCount').innerText();
   console.log('Mapped businesses:',count);
@@ -248,13 +252,13 @@ const {chromium}=require('playwright');
   const sourceText=await page.locator('.transitSource').innerText();
   if(!sourceText.includes('Amtraker')||!sourceText.includes('GET')||!sourceText.includes('simulated'))
    throw Error('Transit data attribution or simulation disclosure missing');
-  await page.locator('#busToggle').click();
+  await toolbarClick(page,'busToggle');
   if((await page.evaluate(()=>window.smallBakoTransitState())).busOn)throw Error('Bus toggle did not hide buses');
-  await page.locator('#busToggle').click();
+  await toolbarClick(page,'busToggle');
   if(!(await page.evaluate(()=>window.smallBakoTransitState())).busOn)throw Error('Bus toggle did not restore buses');
-  await page.locator('#trainToggle').click();
+  await toolbarClick(page,'trainToggle');
   if((await page.evaluate(()=>window.smallBakoTransitState())).trainOn)throw Error('Train toggle did not hide trains');
-  await page.locator('#trainToggle').click();
+  await toolbarClick(page,'trainToggle');
   if(!(await page.evaluate(()=>window.smallBakoTransitState())).trainOn)throw Error('Train toggle did not restore trains');
   await page.locator('#transitSceneToggle').click();
   if((await page.evaluate(()=>window.smallBakoTransitState())).sceneOn)throw Error('Simulated motion switch did not turn off');
@@ -306,10 +310,10 @@ const {chromium}=require('playwright');
 
   const navLayer=await page.locator('nav').evaluate(el=>Number.parseInt(getComputedStyle(el).zIndex,10));
   if(navLayer<5)throw Error('Bottom navigation is hidden behind an overlay');
-  await page.locator('#aircraftToggle').click();
+  await toolbarClick(page,'aircraftToggle');
   if(await page.locator('#aircraftToggle').getAttribute('aria-pressed')!=='false')
    throw Error('Aircraft hide toggle did not update');
-  await page.locator('#aircraftToggle').click();
+  await toolbarClick(page,'aircraftToggle');
   if(await page.locator('#aircraftToggle').getAttribute('aria-pressed')!=='true')
    throw Error('Aircraft show toggle did not update');
   await page.waitForFunction(()=>{
@@ -317,7 +321,7 @@ const {chromium}=require('playwright');
    return /Observation|data outdated|feed unavailable|Awaiting aircraft/.test(t);
   },{timeout:12000});
   console.log('Aircraft status:',await page.locator('#aircraftStatus').innerText());
-  await page.locator('#streetCheck').click();
+  await toolbarClick(page,'streetCheck');
   if(await page.locator('#streetCheck').getAttribute('aria-pressed')!=='true')
    throw Error('Street inspector conflict');
   console.log('Street inspection controls still operational');
