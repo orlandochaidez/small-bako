@@ -275,6 +275,35 @@ header:has(#zoningFilters:not([hidden])){max-height:min(70dvh,650px);overflow-y:
 .colorAccentToggle input{margin:0;accent-color:#4a9072}
 .colorStudioNote{display:block;margin-top:8px;font-size:10px;line-height:1.4;color:#647a71}
 header:has(#colorStudio:not([hidden])){max-height:min(68dvh,600px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Optional locally stored parcel research, inside existing responsive header. */
+#watchlistPanel{margin-top:10px;padding:11px 0;border-top:1px solid #cddbd1;max-height:min(48dvh,440px);overflow-y:auto;overscroll-behavior:contain;min-width:0}
+#watchlistPanel[hidden],#watchlistEditor[hidden]{display:none}
+header:has(#watchlistPanel:not([hidden])){max-height:min(70dvh,650px);overflow-y:auto;overscroll-behavior:contain}
+.watchlistHeading{display:flex;align-items:center;justify-content:space-between;gap:7px}.watchlistHeading strong{font-size:13px}
+#watchlistClose{font-size:10px;padding:6px 9px}
+#watchlistStatus,#watchlistPrivacy{display:block;font-size:10px;color:#63786e;line-height:1.45;margin:7px 0}
+#watchlistItems{display:grid;gap:6px;max-height:185px;overflow-y:auto}
+.watchlistItem{display:grid;gap:4px;padding:8px;background:#f4f8ee;border:1px solid #d7e3d5;border-radius:9px}
+.watchlistItem strong{font-size:11px;overflow-wrap:anywhere}
+.watchlistItem small{font-size:10px;line-height:1.4;color:#5f7668;overflow-wrap:anywhere}
+.watchlistActions{display:flex;flex-wrap:wrap;gap:6px}.watchlistActions button,.watchlistExport button{font-size:10px;padding:6px 8px;box-shadow:none}
+.watchlistZoneHint{color:#586d87!important}
+#watchlistEditor{display:grid;gap:7px;border-top:1px solid #c8d8cb;margin-top:10px;padding-top:10px}
+#watchlistEditTitle{font-size:12px}
+#watchlistEditor label{display:grid;gap:4px;font-size:11px;color:#35584b;font-weight:650}
+#watchlistEditor select,#watchlistEditor textarea,#watchlistEditor input{width:100%;max-width:100%;min-width:0;font:12px system-ui;border:1px solid #cbd9ca;border-radius:8px;padding:8px;background:#fffefa;color:#264739}
+#watchlistEditor textarea{resize:vertical;min-height:54px;max-height:160px}
+#watchlistZone{font-size:10px;color:#60756c;line-height:1.45}
+#watchlistEditor>a{font-size:11px;font-weight:650}
+.watchlistEditorActions,.watchlistExport{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.watchlistEditorActions button,#watchlistRefreshZone{font-size:10px;min-height:32px;padding:6px 8px;box-shadow:none}
+#watchlistRemove{color:#a04a3c}
+.watchlistExport{margin:10px 0 6px;padding-top:9px;border-top:1px solid #d7e0d3}
+.watchlistImport{font-size:10px;font-weight:700;cursor:pointer;border:1px solid #d1dcca;border-radius:8px;padding:6px 8px;min-height:30px;background:#fffdf3}
+#watchlistImport{display:none}
+#info .watchlistSave{display:block;margin:9px 0 2px;width:100%;font-size:11px;border-color:#b8c5a8;background:#eef3e5}
+@media(max-width:500px){#watchlistPanel{max-height:min(44dvh,360px)}}
 </style>
 </head>
 <body>
@@ -345,6 +374,37 @@ header:has(#colorStudio:not([hidden])){max-height:min(68dvh,600px);overflow-y:au
  <input id="colorStrength" type="range" min="0" max="100" step="5" value="70" aria-label="Map color intensity">
  <label class="colorAccentToggle"><input id="colorAccents" type="checkbox" checked> Add playful rooftop color accents</label>
  <small class="colorStudioNote" id="colorStudioNote">Original miniature artwork colors. Artistic palettes aren't real building paint surveys; official map and transit overlay colors stay untouched.</small>
+</section>
+<section id="watchlistPanel" aria-label="Saved property research" hidden>
+ <div class="watchlistHeading"><strong>⭐ Saved parcel watchlist</strong><button id="watchlistClose" type="button">Done</button></div>
+ <small id="watchlistStatus" role="status" aria-live="polite">Saved in this browser only</small>
+ <div id="watchlistItems" aria-label="Saved parcel list"></div>
+ <form id="watchlistEditor" aria-label="Property research editor" hidden>
+  <strong id="watchlistEditTitle">Research selected parcel</strong>
+  <label>Deal stage<select id="watchlistStage"><option>Research</option><option>Contact</option><option>Due diligence</option><option>Offer</option><option>Passed</option></select></label>
+  <label>Ownership research status (you enter this)
+   <select id="watchlistOwnerStatus"><option>Not researched</option><option>Researching</option><option>Record found (verify)</option><option>Owner confirmed by user</option><option>Contacted</option></select>
+  </label>
+  <label>Owner / title research notes
+   <textarea id="watchlistOwnerNotes" maxlength="3000" rows="2" placeholder="Record source, date checked, title questions…"></textarea>
+  </label>
+  <a href="https://www.kerncounty.com/government/departments/assessor-recorder/property/assessor-property-search" target="_blank" rel="noopener noreferrer">Look up APN with Kern County Assessor</a>
+  <small id="watchlistZone" role="status">Zoning not sampled yet</small>
+  <a href="https://gis.bakersfieldcity.us/webmaps/rest/services/General/LandUse/MapServer/7" target="_blank" rel="noopener noreferrer">Verify zoning with official City GIS</a>
+  <button id="watchlistRefreshZone" type="button">↻ Recheck sampled zoning</button>
+  <label>Target offer ($)<input id="watchlistOffer" type="number" min="0" max="1000000000" step="1" placeholder="Optional"></label>
+  <label>Estimated resale ($)<input id="watchlistResale" type="number" min="0" max="1000000000" step="1" placeholder="Optional"></label>
+  <label>Deal / due-diligence notes
+   <textarea id="watchlistDealNotes" maxlength="3000" rows="3" placeholder="Comps, access, utilities, setbacks, follow-ups…"></textarea>
+  </label>
+  <div class="watchlistEditorActions"><button id="watchlistSaveNotes" type="submit">Save research</button><button id="watchlistRemove" type="button">Remove parcel</button></div>
+ </form>
+ <div class="watchlistExport">
+  <button id="watchlistCSV" type="button">Export CSV</button>
+  <button id="watchlistBackup" type="button">Backup JSON</button>
+  <label class="watchlistImport" for="watchlistImport">Import JSON<input id="watchlistImport" type="file" accept=".json,application/json"></label>
+ </div>
+ <small id="watchlistPrivacy">Research notes remain in your own browser, not GitHub. Export JSON before clearing browser data or changing devices. Avoid sensitive personal information on shared computers. GIS parcel lines and sampled zoning aren't legal verification.</small>
 </section></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
@@ -458,6 +518,7 @@ header:has(#colorStudio:not([hidden])){max-height:min(68dvh,600px);overflow-y:au
 <button id="colorsToggle" type="button" aria-expanded="false" aria-controls="colorStudio" title="Change the illustrated mini-city colors, intensity and painted roof accents">🎨 Colors</button>
 <button id="zoningToggle" type="button" aria-pressed="false" aria-controls="zoningFilters" aria-expanded="false" title="Optional official Bakersfield zoning overlay; off by default">🏘️ Zoning</button>
 <button id="propertyExplorerToggle" type="button" aria-pressed="false" title="Show genuine city-mapped parcel outlines linked to Kern APNs, no owner identities">🏠 Property Explorer</button>
+<button id="watchlistToggle" type="button" aria-pressed="false" aria-controls="watchlistPanel" aria-expanded="false" title="View locally saved parcel APNs and research">⭐ Watchlist</button>
 <button id="getRoutesToggle" type="button" aria-pressed="false" title="Show published GET scheduled route shapes, not live vehicle positions">🚌 GET routes</button>
 <button id="streetDetailToggle" type="button" aria-pressed="true" title="Show only mapped OSM crossings, signals, walkways, trees, entrances and surface parking; miniature symbols are illustrative">🚦 Hide street details</button>
 <button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">＋</button><button id="zoomOut" aria-label="Zoom out" title="Zoom out (-)">－</button>
@@ -473,6 +534,6 @@ header:has(#colorStudio:not([hidden])){max-height:min(68dvh,600px);overflow-y:au
 
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./ui-layout.js?v=1" defer></script><script src="./color-studio.js?v=1" defer></script><script src="./zoning.js?v=1" defer></script><script src="./property-explorer.js?v=1" defer></script><script src="./get-routes.js?v=1" defer></script><script src="./search.js?v=2" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./ui-layout.js?v=1" defer></script><script src="./color-studio.js?v=1" defer></script><script src="./zoning.js?v=1" defer></script><script src="./property-explorer.js?v=2" defer></script><script src="./property-watchlist.js?v=1" defer></script><script src="./get-routes.js?v=1" defer></script><script src="./search.js?v=2" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
