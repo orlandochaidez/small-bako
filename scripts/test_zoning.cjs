@@ -38,6 +38,19 @@ assert(!data.features.some(f=>f.owner||f.mailing));
    assert.equal(zoningRequests.length,1,'Fetch official zoning once only on demand');
    assert.equal(await page.locator('#zoningFilters').isVisible(),true);
    assert.equal(await page.locator('#zoningToggle').getAttribute('aria-expanded'),'true');
+   if(width<=800){
+    const placement=await page.evaluate(()=>{
+     const header=document.querySelector('header').getBoundingClientRect();
+     const weather=document.getElementById('bakoLive').getBoundingClientRect();
+     const nav=document.querySelector('nav').getBoundingClientRect();
+     return {header:{bottom:header.bottom,right:header.right},weather:{top:weather.top},
+      nav:{top:nav.top},weatherCollapsed:document.getElementById('bakoLive').classList.contains('collapsed')};
+    });
+    assert(placement.weatherCollapsed,'Zoning filters should compact mobile weather');
+    assert(placement.header.bottom<=placement.weather.top+2,
+     'Zoning picker must not cover compact mobile weather: '+JSON.stringify(placement));
+    assert(placement.header.bottom<placement.nav.top);
+   }
    // Real district classifications; not invented residential/commercial overlays.
    const commercial=data.features.find(f=>f.category==='commercial');
    const residential=data.features.find(f=>f.category==='residential');
@@ -73,6 +86,12 @@ assert(!data.features.some(f=>f.owner||f.mailing));
    assert.equal(zoningCard,true,'Zoning point sample must match real City GIS source');
    assert((await page.locator('#info .zoningFacts').innerText()).includes(center.code));
    assert((await page.locator('#info .zoningFacts').innerText()).includes('not permitted-use'));
+   await page.locator('#zoningDone').click();
+   assert.equal(await page.locator('#zoningFilters').isVisible(),false);
+   assert.equal((await page.evaluate(()=>smallBakoZoningState())).enabled,true,
+    'Done must close only category picker, not the zone overlay');
+   await page.locator('#zoningFilterShow').click();
+   assert.equal(await page.locator('#zoningFilters').isVisible(),true);
    await page.locator('#zoningToggle').click();
    assert.equal((await page.locator('#zoningFilters').isVisible()),false);
    assert.equal((await page.evaluate(()=>smallBakoZoningState())).enabled,false);
