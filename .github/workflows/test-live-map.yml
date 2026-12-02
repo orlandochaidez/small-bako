@@ -16,6 +16,8 @@ on:
       - 'search.js'
       - 'property-explorer.js'
       - 'zoning.js'
+      - 'color-studio.js'
+      - 'scripts/test_color_studio.cjs'
       - 'data/zoning.json'
       - 'scripts/fetch_zoning.py'
       - 'scripts/test_zoning.cjs'
@@ -76,6 +78,8 @@ jobs:
           node --check search.js
           node --check property-explorer.js
           node --check zoning.js
+          node --check color-studio.js
+          node --check scripts/test_color_studio.cjs
           node --check scripts/test_zoning.cjs
           node --check get-routes.js
           node --check scripts/test_property_get_routes.cjs
@@ -121,6 +125,7 @@ jobs:
           node scripts/test_search_street.cjs
           node scripts/test_property_get_routes.cjs
           node scripts/test_zoning.cjs
+          node scripts/test_color_studio.cjs
       - name: Print server errors if test fails
         if: failure()
         run: cat /tmp/small-bako-browser-test-http.log || true
