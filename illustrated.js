@@ -806,7 +806,7 @@ document.getElementById('streetCheck')?.addEventListener('click',()=>setStreetIn
 document.getElementById('wholeArea')?.addEventListener('click',showFullArea);
 const padreButton=document.getElementById('padre');if(padreButton)padreButton.onclick=()=>focusBuilding(59480517);
 document.getElementById('zoomIn').onclick=()=>zoomAt(1.3);document.getElementById('zoomOut').onclick=()=>zoomAt(1/1.3);
-document.getElementById('export').onclick=()=>{draw();const a=document.createElement('a');a.download='small-bako-illustration.png';a.href=canvas.toDataURL('image/png');a.click();};
+document.getElementById('export').onclick=()=>{draw();const a=document.createElement('a');a.download='small-bako-illustration.png';a.href=window.SmallBakoColorStudio?.exportIllustration(canvas)||canvas.toDataURL('image/png');a.click();};
 window.addEventListener('resize',()=>{resize();update();});
 async function load(){
  try{
