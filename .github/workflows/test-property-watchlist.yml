@@ -1,0 +1,46 @@
+name: Test Small Bako parcel watchlist
+on:
+  push:
+    paths:
+      - 'property-watchlist.js'
+      - 'property-explorer.js'
+      - 'index.html'
+      - 'scripts/test_property_watchlist.cjs'
+      - '.github/workflows/test-property-watchlist.yml'
+  pull_request:
+    paths:
+      - 'property-watchlist.js'
+      - 'property-explorer.js'
+      - 'index.html'
+      - 'scripts/test_property_watchlist.cjs'
+      - '.github/workflows/test-property-watchlist.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-watchlist:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright test runner and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Validate browser-local parcel research on desktop and mobile
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/small-bako-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          sleep 2
+          node --check property-watchlist.js
+          node --check property-explorer.js
+          node --check scripts/test_property_watchlist.cjs
+          node scripts/test_property_watchlist.cjs
