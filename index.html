@@ -222,6 +222,10 @@ header:has(#searchResults:not([hidden])){max-height:calc(100dvh - var(--nav-rese
 #zoningFilters[hidden]{display:none}
 .zoneTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .zoneTop strong{font-size:12px}
+.zoneActions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#zoningDone,#zoningFilterShow{font-size:10px;min-height:27px;padding:4px 9px;box-shadow:none;background:#eef5e9}
+#zoningFilterShow{margin-top:8px}
+#zoningFilterShow[hidden]{display:none}
 #zoningAll{font-size:10px;min-height:27px;padding:4px 9px;box-shadow:none;background:#eef5e9}
 #zoningChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0 6px}
 .zoneChoice{display:flex;align-items:center;gap:6px;min-width:0;padding:6px;border:1px solid #d4dfd2;border-radius:8px;background:#fafbf5;font:650 11px system-ui;cursor:pointer}
@@ -274,12 +278,12 @@ header:has(#zoningFilters:not([hidden])){max-height:min(70dvh,650px);overflow-y:
  <div id="searchResults" role="listbox" aria-label="Mapped search suggestions" hidden></div>
 </div>
 <section id="zoningFilters" aria-label="Optional zoning categories" hidden>
- <div class="zoneTop"><strong>🏘️ Official zoning</strong><button id="zoningAll" type="button" title="Show all mapped zoning categories">Select all</button></div>
+ <div class="zoneTop"><strong>🏘️ Official zoning</strong><div class="zoneActions"><button id="zoningAll" type="button" title="Show all mapped zoning categories">Select all</button><button id="zoningDone" type="button" title="Collapse filter choices but keep zoning visible on map">Done</button></div></div>
  <div id="zoningChoices" role="group" aria-label="Select zoning groups to color on the city map"></div>
  <small id="zoningStatus" role="status" aria-live="polite">Zoning is off by default.</small>
  <small class="zoneDisclaimer">City GIS zoning districts · translucent illustrative colors · not a legal zoning determination. Verify current allowed uses.</small>
  <a href="https://gis.bakersfieldcity.us/webmaps/rest/services/General/LandUse/MapServer/7" target="_blank" rel="noopener noreferrer">Official Bakersfield zoning GIS</a>
-</section></header>
+</section><button id="zoningFilterShow" type="button" hidden aria-controls="zoningFilters" aria-expanded="false">⚙ Zoning filters</button></header>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
  <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
