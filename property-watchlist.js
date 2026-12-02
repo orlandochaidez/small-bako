@@ -34,6 +34,7 @@ const STAGES=['Research','Contact','Due diligence','Offer','Passed'];
 const OWNERS=['Not researched','Researching','Record found (verify)','Owner confirmed by user','Contacted'];
 const saved=new Map();
 let editing=null,storageOK=true,zoningData=null,zoningLoading=null,zoningError='',notice='';
+let filtersWereVisible=false;
 const numeric=v=>{
  if(v===''||v===null||v===undefined)return null;
  const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=1_000_000_000?n:null;
@@ -171,15 +172,19 @@ function open(){
  const colors=document.getElementById('colorStudio');
  if(colors&&!colors.hidden)document.getElementById('colorsDone')?.click();
  const propertyFilters=document.getElementById('propertyFilters');
- if(propertyFilters&&!propertyFilters.hidden)propertyFilters.hidden=true;
+ filtersWereVisible=!!propertyFilters&&!propertyFilters.hidden;
+ if(filtersWereVisible)propertyFilters.hidden=true;
  const live=document.getElementById('bakoLive');
  if(innerWidth<=800&&live&&!live.classList.contains('collapsed'))document.getElementById('liveCollapse')?.click();
  render();
 }
 function close(){
+ if(panel.hidden)return;
  panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-pressed','false');
  editing=null;editor.hidden=true;
- // Parcel filters can be re-opened by tapping Property Explorer again.
+ const filters=document.getElementById('propertyFilters');
+ if(filtersWereVisible&&filters&&window.smallBakoPropertyState?.()?.enabled)filters.hidden=false;
+ filtersWereVisible=false;
 }
 function showZone(e){
  if(!e)return;
@@ -263,10 +268,9 @@ function openMap(apn){
  if(!e.point){notice='No mapped coordinates saved for '+apn;message();return;}
  close();
  window.smallBakoSearchNavigate?.({lat:e.point[0],lon:e.point[1],zoom:2.35,suppressInfo:true});
- const explorer=window.SmallBakoPropertyExplorer;
- if(explorer?.showApn(apn))return;
- window.addEventListener('small-bako-parcels-ready',()=>window.SmallBakoPropertyExplorer?.showApn(apn),{once:true});
  if(!window.smallBakoPropertyState?.()?.enabled)document.getElementById('propertyExplorerToggle')?.click();
+ if(window.SmallBakoPropertyExplorer?.showApn(apn))return;
+ window.addEventListener('small-bako-parcels-ready',()=>window.SmallBakoPropertyExplorer?.showApn(apn),{once:true});
 }
 function csvSafe(value){
  let s=String(value??'');
@@ -313,13 +317,14 @@ async function importJSON(event){
   const raw=JSON.parse(await file.text());
   if(raw?.format!=='small-bako-watchlist'||raw.version!==1||!Array.isArray(raw.items))
    throw Error('Not a Small Bako watchlist backup');
-  if(raw.items.length>500||saved.size+raw.items.length>1000)throw Error('Too many entries (max 500)');
+  if(raw.items.length>500)throw Error('Too many entries (max 500)');
   const incoming=raw.items.map(sanitize);
   if(incoming.some(x=>!x))throw Error('Backup contains invalid parcel records');
+  if(new Set([...saved.keys(),...incoming.map(x=>x.apn)]).size>500)
+   throw Error('Import would exceed 500 saved APNs; existing notes left untouched');
   const overlap=incoming.filter(x=>saved.has(x.apn)).length;
   if(overlap&&!confirm('Import will replace research notes for '+overlap+' already saved APNs. Continue?'))return;
   for(const e of incoming)saved.set(e.apn,e);
-  if(saved.size>500)throw Error('Watchlist limit exceeded');
   editing=null;editor.hidden=true;persist();notice='Imported '+incoming.length+' parcel records';render();
  }catch(err){notice='Import failed: '+String(err.message||err);message();}
 }
