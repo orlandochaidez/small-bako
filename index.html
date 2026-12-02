@@ -339,7 +339,7 @@ nav#mapMenu{position:fixed;z-index:13;top:auto;left:auto;right:16px;bottom:calc(
 </head>
 <body>
 <canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="colorAccentLayer" aria-hidden="true"></canvas><canvas id="zoningLayer" aria-hidden="true"></canvas><canvas id="propertyLayer" aria-hidden="true"></canvas><canvas id="getRoutesLayer" aria-hidden="true"></canvas><canvas id="streetDetailLayer" aria-hidden="true"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="lightingLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
-<header id="bakoHeader"><div class="masthead"><div class="mapBrand"><h1>🌴 Small Bako</h1><button id="headerHide" type="button" aria-label="Hide map information panel" title="Hide map info">×</button></div>
+<header id="bakoHeader"><div class="masthead"><div class="mapBrand"><h1>🌴 Small Bako</h1><button id="headerHide" type="button" aria-controls="bakoHeader" aria-label="Hide map information panel" title="Hide map info">×</button></div>
 <div id="compassWidget" aria-label="Small Bako map orientation">
  <button id="compassRose" type="button" aria-label="Map compass: see true north direction" aria-expanded="false" aria-controls="compassTip" title="True north on this fixed isometric map. Click for directions.">
   <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -437,14 +437,14 @@ nav#mapMenu{position:fixed;z-index:13;top:auto;left:auto;right:16px;bottom:calc(
  </div>
  <small id="watchlistPrivacy">Research notes remain in your own browser, not GitHub. Export JSON before clearing browser data or changing devices. Avoid sensitive personal information on shared computers. GIS parcel lines and sampled zoning aren't legal verification.</small>
 </section></header>
-<button id="showHeader" type="button" aria-label="Show map information and search" aria-expanded="false" hidden>🔎 Map info</button>
+<button id="showHeader" type="button" aria-controls="bakoHeader" aria-label="Show map information and search" aria-expanded="false" hidden>🔎 Map info</button>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
  <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
  <div class="liveHeading"><b>🌤️ Bakersfield Now</b><div class="liveTools">
   <button id="liveRefresh" type="button" title="Refresh weather" aria-label="Refresh weather data">↻</button>
   <button id="liveCollapse" type="button" title="Collapse live information" aria-label="Collapse live information" aria-expanded="true">−</button>
-  <button id="weatherHide" type="button" title="Hide the live weather panel" aria-label="Hide live weather panel">×</button>
+  <button id="weatherHide" type="button" aria-controls="bakoLive" title="Hide the live weather panel" aria-label="Hide live weather panel">×</button>
  </div></div>
  <div class="liveBody">
   <div class="liveConditions"><span id="weatherIcon" aria-hidden="true">🌤️</span><div>
@@ -518,7 +518,7 @@ nav#mapMenu{position:fixed;z-index:13;top:auto;left:auto;right:16px;bottom:calc(
  </div>
 </section>
 
-<button id="showWeather" type="button" aria-label="Show live Bakersfield weather" aria-expanded="false" hidden>🌤️ Weather</button>
+<button id="showWeather" type="button" aria-controls="bakoLive" aria-label="Show live Bakersfield weather" aria-expanded="false" hidden>🌤️ Weather</button>
 <section id="businessPanel" aria-label="Real mapped Bakersfield businesses" hidden>
   <div class="businessHead"><strong>🏪 Mapped Bakersfield Places</strong><button type="button" id="businessClose" aria-label="Close business panel">×</button></div>
   <div class="businessControls">
