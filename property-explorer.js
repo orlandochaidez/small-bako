@@ -54,8 +54,9 @@ function draw(){
   if(!matchesFilters(r))continue;
   const region=polyPath(r.p);if(!region)continue;
   const focus=selected?.apn===r.apn;
-  ctx.fillStyle=focus?'#f1bf5e61':isCandidate(r)?'#e8b45958':'#4d9d8830';
-  ctx.strokeStyle=focus?'#de8753':isCandidate(r)?'#b67b29':'#4f8d7b';
+  const watched=!!window.SmallBakoWatchlist?.has(r.apn);
+  ctx.fillStyle=focus?'#f1bf5e61':watched?'#9285d647':isCandidate(r)?'#e8b45958':'#4d9d8830';
+  ctx.strokeStyle=focus?'#de8753':watched?'#7767ae':isCandidate(r)?'#b67b29':'#4f8d7b';
   ctx.lineWidth=focus?3:Math.max(.85,Math.min(2.1,zoom*1.1));
   ctx.fill(region.path);ctx.stroke(region.path);
   visible.push({...r,...region});
@@ -74,6 +75,7 @@ function makeLink(text,url){
 }
 function inspect(record){
  if(!record)return;
+ window.SmallBakoWatchlist?.close();
  selected=record;schedule();
  info.replaceChildren();
  const head=document.createElement('strong');head.textContent='🏠 Kern parcel '+record.apn;
@@ -90,10 +92,11 @@ function inspect(record){
   navigator.clipboard?.writeText(record.apn).then(()=>btn.textContent='APN copied',()=>btn.textContent=record.apn);
  });
  facts.append(btn);
+ window.SmallBakoWatchlist?.appendSaveButton(record,facts);
  // When the optional zoning filter is enabled, look up the actual City GIS
  // district at a representative point in the parcel outline. This is a point
  // sample, NOT a claim that the whole tax lot shares one zoning designation.
- const outline=record.geometry?.[0]||[];
+ const outline=record.geometry||[];
  const vertices=outline.length>1?outline.slice(0,-1):outline;
  if(vertices.length){
   const mean=vertices.reduce((sum,p)=>({lat:sum.lat+p[0],lon:sum.lon+p[1]}),{lat:0,lon:0});
@@ -123,6 +126,7 @@ async function load(){
   candidateCount=classificationReady?records.filter(isCandidate).length:0;
   if(candidateToggle)candidateToggle.disabled=!classificationReady;
   ready=true;updateFilterStatus();schedule();
+  window.dispatchEvent(new Event('small-bako-parcels-ready'));
  }catch(e){error=e.message;console.warn('Property Explorer:',error);}
  finally{loading=false;updateFilterStatus();}
 }
@@ -147,6 +151,7 @@ toggle.addEventListener('click',()=>setEnabled(!enabled));
 window.addEventListener('resize',resize);
 window.addEventListener('small-bako-view-changed',schedule);
 window.addEventListener('small-bako-roads-ready',schedule);
+window.addEventListener('small-bako-watchlist-changed',schedule);
 window.SmallBakoPropertyExplorer={hitTest,showApn:apn=>{const record=records.find(x=>x.apn===apn);if(record)inspect(record);return!!record;}};
 window.smallBakoPropertyState=()=>({
  enabled,ready,loading,error,parcelCount:records.length,visible:visible.length,
