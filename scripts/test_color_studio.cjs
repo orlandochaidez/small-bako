@@ -9,6 +9,10 @@ function overlap(a,b,pad=3){
  return Math.min(a.right,b.right)-Math.max(a.left,b.left)>pad&&
         Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>pad;
 }
+async function toolbarClick(page,id){
+ if(!await page.locator('#mapMenu').isVisible())await page.locator('#menuToggle').click();
+ await page.locator('#'+id).click();
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
  try{
@@ -33,7 +37,7 @@ function overlap(a,b,pad=3){
    assert.equal(initial.parcelFilter,'none','Never recolor official parcel data');
    assert.equal(initial.busFilter,'none','Never recolor agency route lines');
 
-   await page.locator('#colorsToggle').click();
+   await toolbarClick(page,'colorsToggle');
    assert.equal(await page.locator('#colorStudio').isVisible(),true);
    assert.equal(await page.locator('#colorsToggle').getAttribute('aria-expanded'),'true');
    if(width<=800){
@@ -63,7 +67,7 @@ function overlap(a,b,pad=3){
    assert.equal(await page.locator('#colorStudio').isVisible(),false);
    assert.equal((await page.evaluate(()=>smallBakoColorState())).theme,'pastel',
      'Closing color picker must preserve city colors');
-   await page.locator('#fox').click();
+   await page.evaluate(()=>window.smallBakoInspectBuilding(59516616));
    await page.waitForFunction(()=>smallBakoColorState().visibleRoofAccents>0,{timeout:10000});
    const accentCount=(await page.evaluate(()=>smallBakoColorState())).visibleRoofAccents;
    const png=await page.evaluate(()=>window.SmallBakoColorStudio.exportIllustration(document.getElementById('map')).slice(0,32));
@@ -73,7 +77,7 @@ function overlap(a,b,pad=3){
    await page.reload({waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.smallBakoColorState?.().theme==='pastel',{timeout:15000});
    assert.equal((await page.evaluate(()=>smallBakoColorState())).strength,95);
-   await page.locator('#colorsToggle').click();
+   await toolbarClick(page,'colorsToggle');
    await page.locator('[data-color-theme="classic"]').click();
    assert.equal((await page.evaluate(()=>smallBakoColorState())).filter,'none');
    await page.locator('#colorsDone').click();
