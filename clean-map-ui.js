@@ -30,7 +30,10 @@ const store=(key,value)=>{
 const read=(key)=>{
  try{return localStorage.getItem(key)==='1';}catch(_){return false;}
 };
-const notify=()=>window.dispatchEvent(new Event('small-bako-ui-layout-changed'));
+const notify=()=>{
+ document.body.classList.toggle('small-bako-clean-view',header.hidden&&weather.hidden);
+ window.dispatchEvent(new Event('small-bako-ui-layout-changed'));
+};
 const setInfoVisible=(on,persist=true)=>{
  header.hidden=!on;headerShow.hidden=!!on;
  headerShow.setAttribute('aria-expanded',String(!on));
@@ -85,7 +88,7 @@ const opensInfo=new Set([
  'colorsToggle','zoningToggle','propertyExplorerToggle','watchlistToggle'
 ]);
 menu.addEventListener('click',e=>{
- const button=e.target.closest('button,a');
+ const button=e.target?.closest?.('button,a');
  if(!button||button===menuClose||button===clean||button===restore)return;
  if(opensInfo.has(button.id))setInfoVisible(true);
  // The business list is a separate right-side panel.
