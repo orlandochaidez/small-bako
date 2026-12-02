@@ -1,4 +1,4 @@
-/* UI geometry regression for Small Bako's docked compass, swipeable controls
+/* UI geometry regression for Small Bako's docked compass, hamburger controls
  * and weather/business/property card combinations on phones, tablets & desktop.
  */
 const {chromium}=require('playwright');
@@ -6,6 +6,10 @@ const assert=require('node:assert/strict');
 function overlap(a,b,pad=2){
  return a&&b&&Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>pad&&
   Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>pad;
+}
+async function toolbarClick(page,id){
+ if(!await page.locator('#mapMenu').isVisible())await page.locator('#menuToggle').click();
+ await page.locator('#'+id).click();
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
@@ -50,8 +54,10 @@ function overlap(a,b,pad=2){
       throw Error('Compass is too large on '+width+'x'+height+': '+JSON.stringify(compass));
     if(width<=800){
      const nav=rect('nav');
-     if(!nav||nav.height>62||boxes.navScrollWidth<=boxes.navClientWidth)
-      throw Error('Mobile nav must stay a single swipeable row: '+JSON.stringify(boxes));
+     const launcher=await page.locator('#menuToggle').boundingBox();
+     if(!launcher||launcher.width>150||launcher.x+launcher.width>width+2||
+        await page.locator('#mapMenu').isVisible())
+      throw Error('Mobile UI must show only its compact menu launcher: '+JSON.stringify(launcher));
     }
     if(errors.length)throw Error(width+'x'+height+': JS errors '+errors.join(' | '));
    };
@@ -62,11 +68,11 @@ function overlap(a,b,pad=2){
    await page.locator('#compassRose').click();
    await check('compass help closed');
    if(width<=800){
-    await page.locator('#fox').click();
+    await page.evaluate(()=>window.smallBakoInspectBuilding(59516616));
     await page.waitForFunction(()=>!document.getElementById('info').hidden&&
       document.getElementById('bakoLive').classList.contains('collapsed'),{timeout:12000});
     await check('property card & compact weather');
-    await page.locator('#businessToggle').click();
+    await toolbarClick(page,'businessToggle');
     await page.waitForFunction(()=>!document.getElementById('businessPanel').hidden&&
       document.getElementById('info').hidden,{timeout:12000});
     await check('business card & compact weather');
@@ -75,10 +81,10 @@ function overlap(a,b,pad=2){
       !document.getElementById('bakoLive').classList.contains('collapsed'),{timeout:12000});
     await check('reopened full weather hides business panel');
    }else{
-    await page.locator('#businessToggle').click();
+    await toolbarClick(page,'businessToggle');
     await check('full weather & business panel');
     await page.locator('#businessClose').click();
-    await page.locator('#fox').click();
+    await page.evaluate(()=>window.smallBakoInspectBuilding(59516616));
     await check('property info & weather');
    }
    console.log('PASS: '+width+'x'+height+' compass, navigation and non-overlapping panels');

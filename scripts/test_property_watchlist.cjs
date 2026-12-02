@@ -9,6 +9,10 @@ const zones=JSON.parse(fs.readFileSync('data/zoning.json','utf8'));
 assert(parcels.parcels.length>2200);
 assert(zones.features.length>100);
 const sample=parcels.parcels.find(x=>x.apn==='00323202')||parcels.parcels[0];
+async function toolbarClick(page,id){
+ if(!await page.locator('#mapMenu').isVisible())await page.locator('#menuToggle').click();
+ await page.locator('#'+id).click();
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
  try{
@@ -23,7 +27,7 @@ const sample=parcels.parcels.find(x=>x.apn==='00323202')||parcels.parcels[0];
    assert.equal((await page.evaluate(()=>window.smallBakoWatchlistState())).count,0);
    assert.equal(await page.locator('#watchlistPanel').isVisible(),false);
    assert.equal(zoningRequests.length,0,'Watchlist must not fetch zoning on page start');
-   await page.locator('#propertyExplorerToggle').click();
+   await toolbarClick(page,'propertyExplorerToggle');
    await page.waitForFunction(()=>window.smallBakoPropertyState?.()?.ready,{timeout:15000});
    assert.equal(await page.evaluate(apn=>window.SmallBakoPropertyExplorer.showApn(apn),sample.apn),true);
    assert.equal(await page.locator('#info .watchlistSave').count(),1);
@@ -32,7 +36,7 @@ const sample=parcels.parcels.find(x=>x.apn==='00323202')||parcels.parcels[0];
    assert((await page.locator('#watchlistToggle').innerText()).includes('(1)'));
    assert.equal(zoningRequests.length,1,'Saved record lazily requests City zone snapshot once');
    await page.waitForFunction(()=>window.smallBakoWatchlistState().sampledZoningCount===1,{timeout:18000});
-   await page.locator('#watchlistToggle').click();
+   await toolbarClick(page,'watchlistToggle');
    assert.equal(await page.locator('#watchlistPanel').isVisible(),true);
    await page.locator('#watchlistItems button').filter({hasText:'Edit research'}).first().click();
    assert((await page.locator('#watchlistZone').innerText()).includes('Point-sampled only'));
@@ -81,7 +85,7 @@ const sample=parcels.parcels.find(x=>x.apn==='00323202')||parcels.parcels[0];
    assert.equal((await page.evaluate(()=>window.smallBakoWatchlistState())).count,1);
    assert.equal(await page.locator('#watchlistPanel').isVisible(),false);
    assert.equal((await page.locator('#watchlistToggle').innerText()).includes('(1)'),true);
-   await page.locator('#watchlistToggle').click();
+   await toolbarClick(page,'watchlistToggle');
    await page.locator('#watchlistItems button').filter({hasText:'Edit research'}).first().click();
    assert.equal(await page.locator('#watchlistStage').inputValue(),'Due diligence');
    assert.equal(await page.locator('#watchlistOffer').inputValue(),'45000');
