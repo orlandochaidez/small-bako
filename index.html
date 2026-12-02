@@ -315,6 +315,9 @@ header[hidden],#bakoLive[hidden],#mapMenu[hidden],#menuBackdrop[hidden],#showHea
 #menuToggle:hover,#menuToggle[aria-expanded="true"]{background:#306e58;color:white}
 .menuToggleIcon{font-size:23px;line-height:1}
 #menuBackdrop{position:fixed;inset:0;z-index:10;background:#13251b55;cursor:pointer}
+body.small-bako-clean-view>aside{display:none!important}
+@media(max-width:800px){body.map-menu-open header,body.map-menu-open #bakoLive,body.map-menu-open #info,body.map-menu-open #businessPanel{visibility:hidden;pointer-events:none}}
+
 nav#mapMenu{position:fixed;z-index:13;top:auto;left:auto;right:16px;bottom:calc(73px + env(safe-area-inset-bottom,0px));width:min(368px,calc(100vw - 32px));max-width:none;max-height:min(74dvh,calc(100dvh - 105px));display:block;flex-wrap:initial;padding:14px;border-radius:19px;background:#fffaf3fd;color:#204136;border:1px solid #d3dfd1;box-shadow:0 15px 45px #143b3055;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;backdrop-filter:blur(14px)}
 #mapMenuHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #d7e4d6;padding:1px 1px 12px}
 #mapMenuHeader strong{font-size:15px}#menuClose{font-size:20px;line-height:1;padding:5px;min-width:32px;min-height:32px;box-shadow:none;background:#edf4e9}
