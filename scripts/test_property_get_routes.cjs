@@ -7,6 +7,13 @@ const routes=JSON.parse(fs.readFileSync('data/get-route-shapes.json','utf8'));
 assert(parcels.parcels.length>=350);
 assert(routes.routes.length>=2);
 assert(parcels.parcels.every(p=>/^\d{8}$/.test(p.apn)&&p.geometry.length>=4));
+if(parcels.classification_complete===true){
+ assert(parcels.parcels.length>=2200);
+ assert(parcels.parcels.every(p=>typeof p.has_mapped_building==='boolean'));
+ assert.equal(parcels.candidate_count,parcels.parcels.filter(p=>p.has_mapped_building===false).length);
+ assert(parcels.candidate_count>=20);
+ assert.equal(new Set(parcels.parcels.map(p=>p.apn)).size,parcels.parcels.length);
+}
 assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color)));
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
@@ -22,6 +29,25 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
    assert.equal(initial.ownerData,false);
    assert.equal(initial.parcelCount,parcels.parcels.length);
    assert.equal(initial.enabled,true);
+   assert.equal(await page.locator('#propertyFilters').isVisible(),true);
+   assert.equal(initial.classificationReady,parcels.classification_complete===true);
+   const candidateInput=page.locator('#candidateOnly');
+   if(parcels.classification_complete===true){
+    assert.equal(await candidateInput.isEnabled(),true);
+    assert.equal(initial.candidateCount,parcels.candidate_count);
+    await candidateInput.check();
+    assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).candidateOnly,true);
+    assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).matchingCount,parcels.candidate_count);
+    await page.locator('#propertyMinArea').selectOption('5000');
+    const expected=parcels.parcels.filter(p=>!p.has_mapped_building&&p.approx_sqft>=5000).length;
+    assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).matchingCount,expected);
+    await page.locator('#propertyMinArea').selectOption('0');
+    await candidateInput.uncheck();
+   }else{
+    // First-time visitors may still see the previously published, unclassified
+    // building-linked snapshot until the scheduled GIS refresh completes.
+    assert.equal(await candidateInput.isDisabled(),true);
+   }
    // The City GIS Fox Theater land parcel is known to have a building match.
    const apn=parcels.parcels.find(p=>p.apn==='00323202')?.apn||parcels.parcels[0].apn;
    assert.equal(await page.evaluate(apn=>window.SmallBakoPropertyExplorer.showApn(apn),apn),true);
@@ -56,6 +82,7 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
    // Switch off: mapped highlights must disappear without affecting map.
    await page.locator('#propertyExplorerToggle').click();
    assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).enabled,false);
+   assert.equal(await page.locator('#propertyFilters').isVisible(),false);
    // GET route selector is based on agency GTFS shape records, not vehicles.
    await page.locator('#getRoutesToggle').click();
    await page.waitForFunction(()=>window.smallBakoGetRoutesState?.().ready,{timeout:15000});
