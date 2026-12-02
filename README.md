@@ -1,8 +1,8 @@
 # 🌴 Small Bako — Downtown Bakersfield miniature city
 
-The main illustrated city is hosted on GitHub Pages. The independent, key-free [`three.html`](three.html) miniature viewer also remains available. **The former Google 3D / photoreal paid-API viewers have been retired for security and cost control.**
+The main illustrated city is hosted on GitHub Pages. The separate experimental Three.js mini-map has been removed because the main illustrated map is the preferred experience. **The former Google 3D / photoreal paid-API viewers remain retired for security and cost control.**
 
-A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional key-free Three.js viewer. Separate from the Porterville project.
+A Bakersfield miniature-city project built using OpenStreetMap data and illustrated Canvas 2D rendering. Separate from the Porterville project.
 
 ## ☰ Clean-map navigation and closable information panels (December 2026)
 
@@ -29,7 +29,7 @@ See the dedicated sections below for the atlas, interactive layers, weather, and
 The Google tile-backed 3D experiments have been **disabled in the published GitHub Pages source**:
 
 - `google-3d.html` and `photoreal/index.html` are inert retirement pages: no Cesium library, Google API key input, map tile loading, or backend call.
-- `three.html` no longer offers a Google 3D button, and the normal illustrated map uses no Google Maps API.
+- The old standalone `three.html` / `main.js` experiment has now been deleted entirely. The normal illustrated map uses no Google Maps API.
 - `photoreal/app.js` and `photoreal/config.js` no longer contain a tile proxy address or Google API calls.
 - The repository's `photoreal/server/index.mjs` has been replaced with a safe **HTTP 410** response for every request and **does not read any API key**. This source change affects **future deployments only**, not a previously deployed Cloud Run instance.
 - Visiting `google-3d.html` now attempts to clear the old browser-stored API key on that device (`small-bako-tiles-key-v1`). Browser cache or old versions and Git history can still exist.
@@ -49,7 +49,7 @@ Small Bako's active `main` tree contains **127 files totaling approximately 3.7 
 
 All three remote branches serve a purpose: `main` publishes the website; `aircraft-feed` and `transit-feed` publish position snapshots without rebuilding GitHub Pages. Deleting either feed branch would break the corresponding live data connection.
 
-The key-free `three.html` + `main.js` remains optional. The paid Google 3D and photoreal viewers have **now been intentionally retired**; any legacy source or editor files should not be redeployed. Shutting down the remote Google Cloud Run deployment and revoking the API key still requires separate Google Cloud account actions.
+The standalone `three.html` + `main.js` experiment has been removed from the current repository tree along with its menu link; the main illustrated map is unaffected. The paid Google 3D and photoreal viewers remain **intentionally retired**; historical source must not be redeployed. Shutting down the remote Google Cloud Run deployment and revoking its API key still requires separate Google Cloud account actions.
 
 The repository's larger reported Git storage includes historical commits, which are useful rollback points. Deleting a current file does **not** delete it from Git history; rewriting Git history to reclaim storage can break refs and should not be done casually. The safe housekeeping policy is to remove clearly obsolete generated artifacts or inaccurate documentation, retain live resources and backups, and periodically audit for new redundant files.
 
@@ -201,23 +201,13 @@ Run `python3 -m http.server 8000` in this directory, then visit http://localhost
 ## Deploy
 In GitHub repository **Settings → Pages**, choose **Deploy from a branch**, branch **main**, folder **/(root)**. The expected URL is https://orlandochaidez.github.io/small-bako/ once Pages is enabled and deployed.
 
-## Controls
-Left-drag pans; right-drag rotates; scroll/pinch zooms. Buttons reset the camera, reload data, and toggle simulated cars.
+## Current map controls and archived experiments
 
-## v0.6 miniature architecture
-- Procedurally place storefront awnings and doors, ground-floor display windows, façade trim, and simple parapet lips on selected buildings.
-- Share geometry and batch repeated details with GPU instancing; layouts are illustrative and derived from OSM footprints, not verified façade measurements.
-- Fox Theater location, OSM geometry, building picking, traffic toggle, and orthographic camera are retained.
+Open the ☰ menu for Full Area, map layers, traffic, zoom controls, and property research; use drag or touch to pan and scroll/pinch to zoom. The four older landmark shortcut buttons and the legacy **🏙️ 3D miniature** option were removed to keep the interface uncluttered. Fox Theatre and Padre Hotel remain clickable in the illustrated map.
 
-## v0.5 miniature city visual system
-- Orthographic isometric-style camera with zoom controls and responsive framing.
-- Soft warm fill lighting, pastel roofs, shared building material palettes and merged rooftop/silhouette outline geometry.
-- GPU-instanced windows and rooftop equipment, reducing draw calls for repeated objects.
-- Fox Theater remains a mapped, clickable building; the old landmark shortcut buttons were removed from the illustrated map toolbar.
-- All building footprints, roads and available names are loaded from `data/downtown.json`, refreshed by `.github/workflows/refresh-map.yml` with `scripts/fetch_osm.py`.
-- Building heights are estimated when OSM has no height data; roofs, windows, cars, trees and theater façade are decorative approximations.
+The old Three.js experimental viewer source (`three.html`, `main.js`) is absent from the current published branch. Its historical commits still exist for reference if needed, but the site no longer offers or loads it. The default map already uses isometric illustrated buildings and does not need an extra WebGL viewer.
 
 ## Data and limitations
-The displayed geometry uses a static snapshot of OpenStreetMap building footprints and roads. Missing heights are estimated; trees and cars are simulated, not surveyed. A clearly marked illustration grid is used if the local dataset cannot be loaded. Requires internet access for the Three.js CDN, but does not request Overpass on each page view.
+The displayed geometry uses sourced OpenStreetMap and City GIS building/road snapshots. Heights, roof details, trees, and decorative vehicles can be illustrated estimates, not surveys. The main map does not load the old external Three.js CDN or request Google 3D imagery.
 
-No Google key, paid API, or OpenAI API is used. OpenStreetMap data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright. Three.js is MIT-licensed.
+No Google Maps API key, paid Google 3D API, or OpenAI API is needed for the illustrated main map. OpenStreetMap data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright.
