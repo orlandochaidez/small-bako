@@ -655,7 +655,6 @@ window.smallBakoSearchNavigate=({lat,lon,zoom=2.05,buildingId=null,caption='',su
  }
  requestAnimationFrame(frame);return true;
 };
-function gotoFox(){if(!fox){info.hidden=false;info.textContent='Fox Theater not found in map data';return;}focusBuilding(fox.id);}
 function showRoadInfo(r){
  selectedRoad=r;info.replaceChildren();
  const title=document.createElement('strong');
@@ -800,11 +799,8 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='-'){e.preventDefault();zoomAt(.8);}
  else if(e.key==='0'){e.preventDefault();reset();}
 });
-document.getElementById('home').onclick=reset;document.getElementById('fox').onclick=gotoFox;
-document.getElementById('brundage')?.addEventListener('click',gotoBrundage);
 document.getElementById('streetCheck')?.addEventListener('click',()=>setStreetInspector(!inspectingStreets));
 document.getElementById('wholeArea')?.addEventListener('click',showFullArea);
-const padreButton=document.getElementById('padre');if(padreButton)padreButton.onclick=()=>focusBuilding(59480517);
 document.getElementById('zoomIn').onclick=()=>zoomAt(1.3);document.getElementById('zoomOut').onclick=()=>zoomAt(1/1.3);
 document.getElementById('export').onclick=()=>{draw();const a=document.createElement('a');a.download='small-bako-illustration.png';a.href=window.SmallBakoColorStudio?.exportIllustration(canvas)||canvas.toDataURL('image/png');a.click();};
 window.addEventListener('resize',()=>{resize();update();});

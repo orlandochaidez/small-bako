@@ -9,7 +9,7 @@ A Bakersfield miniature-city project built using OpenStreetMap data, illustrated
 The public website is [Small Bako](https://orlandochaidez.github.io/small-bako/). It draws real OSM road centerlines and building outlines from `data/downtown.json` with original miniature-style Canvas artwork. The city runs from Downtown to Brundage Lane.
 
 - **Move around:** drag or touch to pan; mouse wheel, pinch, or `+`/`−` buttons to zoom. The compass rose shows true geographic north in the fixed isometric projection.
-- **Places and details:** tap buildings, real named businesses, mapped street names and bus-stop markers for more information. The Fox Theater and Padre Hotel controls focus the real mapped landmarks.
+- **Places and details:** tap buildings, real named businesses, mapped street names and bus-stop markers for more information. The landmark buildings are still clickable and searchable; their dedicated shortcut buttons, along with Downtown and Brundage shortcuts, have been removed for a cleaner toolbar. The Full Area button and zoom controls remain.
 - **Efficient artwork:** the current atlas is **v5: 70 lazy-loaded WebP tiles**, not the previous 16 PNG tiles. Sharp live vectors render automatically up close, while tiles accelerate browsing at normal zoom.
 - **Live information:** reported aircraft, bus and train positions are separate, timestamped observations. Additional cars, buses, trains, trees and weather visuals are illustrated or simulated and never presented as live GPS positions.
 - **Artwork vs reality:** streets and footprints come from OSM, but most building heights, colors, rooftop details and decorative vehicles are approximations rather than surveys. Use Street Check to inspect the OSM source.
@@ -205,7 +205,7 @@ Left-drag pans; right-drag rotates; scroll/pinch zooms. Buttons reset the camera
 - Orthographic isometric-style camera with zoom controls and responsive framing.
 - Soft warm fill lighting, pastel roofs, shared building material palettes and merged rooftop/silhouette outline geometry.
 - GPU-instanced windows and rooftop equipment, reducing draw calls for repeated objects.
-- Fox Theater button and clickable building names remain available.
+- Fox Theater remains a mapped, clickable building; the old landmark shortcut buttons were removed from the illustrated map toolbar.
 - All building footprints, roads and available names are loaded from `data/downtown.json`, refreshed by `.github/workflows/refresh-map.yml` with `scripts/fetch_osm.py`.
 - Building heights are estimated when OSM has no height data; roofs, windows, cars, trees and theater façade are decorative approximations.
 
