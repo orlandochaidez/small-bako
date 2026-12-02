@@ -15,6 +15,10 @@ if(parcels.classification_complete===true){
  assert.equal(new Set(parcels.parcels.map(p=>p.apn)).size,parcels.parcels.length);
 }
 assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color)));
+async function toolbarClick(page,id){
+ if(!await page.locator('#mapMenu').isVisible())await page.locator('#menuToggle').click();
+ await page.locator('#'+id).click();
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
  try{
@@ -23,7 +27,7 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
    await page.waitForFunction(()=>window.smallBakoTrafficState?.()?.ready,{timeout:35000});
-   await page.locator('#propertyExplorerToggle').click();
+   await toolbarClick(page,'propertyExplorerToggle');
    await page.waitForFunction(()=>window.smallBakoPropertyState?.().ready,{timeout:15000});
    const initial=await page.evaluate(()=>window.smallBakoPropertyState());
    assert.equal(initial.ownerData,false);
@@ -58,8 +62,8 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
    if(w>800){
     // Simulate a real pointer tap inside the Fox Theater's official polygon.
     // Only GIS parcel geometry, not the building's business name, can match.
-    await page.locator('#propertyExplorerToggle').click();
-    await page.locator('#propertyExplorerToggle').click();
+    await toolbarClick(page,'propertyExplorerToggle');
+    await toolbarClick(page,'propertyExplorerToggle');
     assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).selectedApn,null);
     const parcel=parcels.parcels.find(p=>p.apn==='00323202');
     assert(parcel,'Expected Fox Theater parcel in county GIS geometry');
@@ -80,11 +84,11 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
     assert((await page.locator('#info').innerText()).includes('00323202'));
    }
    // Switch off: mapped highlights must disappear without affecting map.
-   await page.locator('#propertyExplorerToggle').click();
+   await toolbarClick(page,'propertyExplorerToggle');
    assert.equal((await page.evaluate(()=>window.smallBakoPropertyState())).enabled,false);
    assert.equal(await page.locator('#propertyFilters').isVisible(),false);
    // GET route selector is based on agency GTFS shape records, not vehicles.
-   await page.locator('#getRoutesToggle').click();
+   await toolbarClick(page,'getRoutesToggle');
    await page.waitForFunction(()=>window.smallBakoGetRoutesState?.().ready,{timeout:15000});
    const getState=await page.evaluate(()=>window.smallBakoGetRoutesState());
    assert.equal(getState.totalRoutes,routes.routes.length);
@@ -102,7 +106,7 @@ assert(routes.routes.every(r=>r.segments.length&&/^#[\da-fA-F]{6}$/.test(r.color
     const chosen=await page.evaluate(()=>window.smallBakoGetRoutesState().chosen);
     assert.equal(chosen,target.id);
    }
-   await page.locator('#getRoutesToggle').click();
+   await toolbarClick(page,'getRoutesToggle');
    assert.equal((await page.evaluate(()=>window.smallBakoGetRoutesState())).enabled,false);
    if(errors.length)throw Error('JS page errors: '+errors.join(' | '));
    console.log('PASS:',w+'x'+h,parcels.parcels.length,'source-backed APN boundaries,',
