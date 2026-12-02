@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'scripts/fetch_property_outlines.py'
+      - 'scripts/test_vacant_land.py'
       - '.github/workflows/refresh-property-explorer.yml'
   workflow_run:
     workflows:
@@ -32,6 +33,8 @@ jobs:
           python-version: '3.12'
       - name: Install intersection/clipping library
         run: python -m pip install --disable-pip-version-check 'shapely>=2.1,<3'
+      - name: Validate geometric candidate classification without network access
+        run: python scripts/test_vacant_land.py
       - name: Export real GIS APN boundary rings with a compact size cap
         run: |
           python -m py_compile scripts/fetch_property_outlines.py
@@ -41,13 +44,19 @@ jobs:
           python - <<'PY'
           import json,re,os
           d=json.load(open('data/property-outlines.json'))
-          assert len(d['parcels'])>=350
-          assert os.path.getsize('data/property-outlines.json')<1_650_000
+          assert 2200 <= len(d['parcels']) <= 14000
+          assert d['classification_complete'] is True
+          assert d['candidate_count']==sum(not p['has_mapped_building'] for p in d['parcels'])
+          assert d['candidate_count']>=20
+          assert len({p['apn'] for p in d['parcels']})==len(d['parcels'])
+          assert all(isinstance(p['has_mapped_building'],bool) for p in d['parcels'])
+          assert os.path.getsize('data/property-outlines.json')<3_500_000
           assert all(re.fullmatch(r'\d{8}',p['apn']) and len(p['geometry'])>=4
                      and all(35.3525-0.00001<=lat<=35.3792+0.00001
                              and -119.0265-0.00001<=lon<=-119.0115+0.00001
                              for lat,lon in p['geometry']) for p in d['parcels'])
-          print('PASS:',len(d['parcels']),'real owner-free APN outlines')
+          print('PASS:',len(d['parcels']),'real owner-free APN outlines,',
+                d['candidate_count'],'no-mapped-building research candidates')
           PY
       - name: Publish source-attributed outlines, not personal owner data
         run: |
