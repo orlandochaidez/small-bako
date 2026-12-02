@@ -1,8 +1,8 @@
 # 🌴 Small Bako — Downtown Bakersfield miniature city
 
-The main illustrated city is complete and hosted on GitHub Pages. Optional viewers remain available in [`three.html`](three.html), [`google-3d.html`](google-3d.html), and [`photoreal/`](photoreal/); those experiments are not part of the core map. The separate photoreal viewer requires a configured backend and applicable Google Maps Platform terms and billing.
+The main illustrated city is hosted on GitHub Pages. The independent, key-free [`three.html`](three.html) miniature viewer also remains available. **The former Google 3D / photoreal paid-API viewers have been retired for security and cost control.**
 
-A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional Three.js or Google 3D viewer. Separate from the Porterville project.
+A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional key-free Three.js viewer. Separate from the Porterville project.
 
 ## Main illustrated map (current)
 
@@ -14,30 +14,26 @@ The public website is [Small Bako](https://orlandochaidez.github.io/small-bako/)
 - **Live information:** reported aircraft, bus and train positions are separate, timestamped observations. Additional cars, buses, trains, trees and weather visuals are illustrated or simulated and never presented as live GPS positions.
 - **Artwork vs reality:** streets and footprints come from OSM, but most building heights, colors, rooftop details and decorative vehicles are approximations rather than surveys. Use Street Check to inspect the OSM source.
 
-See the dedicated sections below for the atlas, interactive layers, weather, compass, and optional alternative 3D viewers. Older versions remain available in Git history for rollback; they are not separate copies in the current web root.
+See the dedicated sections below for the atlas, interactive layers, weather, and compass. Older versions exist in Git history for rollback; historical Google 3D content must NOT be redeployed.
 
-## Photorealistic aerial view (live, no Google content storage)
-Open `google-3d.html` for an aerial view similar in perspective to a photographed miniature city. The page uses **CesiumJS** with live Google Photorealistic 3D Tiles and now defaults to a north-up orthographic camera tilted about 48° downward. Use **Aerial**, **Perspective**, **Closer**, and **Wider**; **Hide controls** keeps the view uncluttered.
+## Google 3D API retirement and REQUIRED Google Cloud shutdown (December 2026)
 
-- Change the area center in `google-3d.html`: `centerLon=-119.0187, centerLat=35.3733`.
-- Change the initial aerial field width in meters at `aerialWidth=800` (the Closer button can reduce this to 140 m). Height in `Cartesian3.fromDegrees(...,1500)` is camera altitude, not terrain elevation. Exact appearance varies with tiles and camera.
-- The API key stays in your browser only if you opt in to Remember. It is never committed to GitHub.
-- This mode **does not use a Node proxy, persistent Google tile cache, headless mass screenshot capture, or a DZI pyramid made from Google's imagery**. Google Maps Platform restricts storing/rehosting or repurposing Google content except as specifically permitted; consult the [official Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies).
-- Unlike our OSM illustration pipeline, live Google tile requests may incur charges. Keep key restrictions and usage quotas configured.
+The Google tile-backed 3D experiments have been **disabled in the published GitHub Pages source**:
 
-## Optional Google Photorealistic 3D Tiles viewer
-Visit `google-3d.html` (or click **Google 3D** in the miniature app) to enter your own **Google Maps Platform Map Tiles API** key. The viewer uses CesiumJS to stream tiles directly from Google, displays attribution, and does **not** save the key into the repository. An optional **Remember this key on this device** checkbox stores it in that browser's localStorage and automatically loads Google 3D on later visits (not encrypted or appropriate for a shared computer). Without opting in, it is not persisted. Requests transmit the browser-provided key directly to Google, where usage may be billable.
+- `google-3d.html` and `photoreal/index.html` are inert retirement pages: no Cesium library, Google API key input, map tile loading, or backend call.
+- `three.html` no longer offers a Google 3D button, and the normal illustrated map uses no Google Maps API.
+- `photoreal/app.js` and `photoreal/config.js` no longer contain a tile proxy address or Google API calls.
+- The repository's `photoreal/server/index.mjs` has been replaced with a safe **HTTP 410** response for every request and **does not read any API key**. This source change affects **future deployments only**, not a previously deployed Cloud Run instance.
+- Visiting `google-3d.html` now attempts to clear the old browser-stored API key on that device (`small-bako-tiles-key-v1`). Browser cache or old versions and Git history can still exist.
 
-Enable Map Tiles API and billing in your Google Cloud project, restrict the key to the Map Tiles API and appropriate website HTTP referrers such as `https://orlandochaidez.github.io/*`, and configure usage quotas/budget alerts. Budget alerts are not hard spending caps. This optional viewer does not replace the OSM miniature app, which still runs without a key.
+**Critical: A previously deployed public Google Cloud Run service does NOT shut down when GitHub Pages source changes.** The previously configured Cloud Run service was named `small-bako-tiles` in the `us-west2` region. The old server permitted requests with **no Origin header** (CORS is not an authentication system), so simply hiding the page is NOT enough to prevent malicious/non-browser API consumption. Its configuration used the Google Cloud secret/environment variable `GOOGLE_MAP_TILES_API_KEY`. No real API-key value was embedded in the inspected frontend source, but the backend secret could still be active.
 
-## Google 3D world editor
-The optional `google-3d.html` viewer includes a basic world editor. After Google's live 3D tiles load:
-1. Enter a name, choose an object type (landmark, tree marker, note, or placeholder building), and click **Place on map**.
-2. Click visible 3D surfaces to place georeferenced objects. Use the object list to zoom to or remove objects.
-3. Edits auto-save to this browser's localStorage. **Export world JSON** for a backup.
-4. To publish a shared world, replace the repository's `world/world.json` with the exported JSON and commit it. Other visitors without local edits load that shared version.
+**The Google Cloud account owner must complete BOTH actions to stop this paid service:**
 
-The editor stores user-created object names/types and latitude, longitude, and elevations **only**. It neither saves nor redistributes Google's tiles. Local drafts do not automatically publish to GitHub. Clear this website's browser storage to return to the latest published world. The current objects are primitive markers and placeholders, not full landmark models; later versions can add glTF models and transformations.
+1. **Immediately revoke/delete the old Maps Platform API key** in [Google Cloud Credentials](https://console.cloud.google.com/apis/credentials). If the key is used anywhere else, replace it there with a newly restricted key before revoking it. Check recent API usage and billing.
+2. **Delete the retired `small-bako-tiles` service** in [Google Cloud Run](https://console.cloud.google.com/run) (`us-west2`), or first lock it down by requiring authenticated invocations as an emergency containment step. Confirm its public endpoint no longer serves tile requests. Existing deployments are outside the GitHub repository and cannot be disabled by edits here.
+
+Do not recommit keys, re-enable the tile proxy, or redeploy old Git history. Public source removal is **not** Google Cloud key revocation or a guarantee about past billing. The main Small Bako weather, planes, routes, businesses, GIS parcels, zoning, and saved-property watchlist do not depend on this paid Google 3D service.
 
 ## Repository cleanup audit (December 1, 2026)
 
@@ -45,7 +41,7 @@ Small Bako's active `main` tree contains **127 files totaling approximately 3.7 
 
 All three remote branches serve a purpose: `main` publishes the website; `aircraft-feed` and `transit-feed` publish position snapshots without rebuilding GitHub Pages. Deleting either feed branch would break the corresponding live data connection.
 
-The older `three.html` + `main.js` mode, `google-3d.html` + `world-editor.js` + `world/world.json`, and `photoreal/` backend/frontend are optional **different features**, not unused version backups. They are not downloaded with the main map unless you open their pages. Do not delete them until intentionally retiring those views. A clean alternative is to archive them in a separate repository after updating links.
+The key-free `three.html` + `main.js` remains optional. The paid Google 3D and photoreal viewers have **now been intentionally retired**; any legacy source or editor files should not be redeployed. Shutting down the remote Google Cloud Run deployment and revoking the API key still requires separate Google Cloud account actions.
 
 The repository's larger reported Git storage includes historical commits, which are useful rollback points. Deleting a current file does **not** delete it from Git history; rewriting Git history to reclaim storage can break refs and should not be done casually. The safe housekeeping policy is to remove clearly obsolete generated artifacts or inaccurate documentation, retain live resources and backups, and periodically audit for new redundant files.
 
