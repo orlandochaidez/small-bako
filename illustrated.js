@@ -613,6 +613,8 @@ function showBuildingInfo(b){
  // Match the physical building to assessed LAND parcels through real polygon
  // intersections, never from a business's storefront or occupant name.
  window.SmallBakoParcelInfo?.show(b.id,info);
+ // Zoning is a separate optional, source-backed GIS point sample.
+ window.SmallBakoZoning?.appendForWorld(b.cx,b.cz,info);
 }
 function focusBuilding(id){
  const b=buildings.find(item=>item.id===id);
@@ -769,7 +771,7 @@ function endPointer(e){
      else {
       const b=hitTest(e.clientX,e.clientY);
       if(b)showBuildingInfo(b);
-      else info.hidden=true;
+      else if(!window.SmallBakoZoning?.hitTest(e.clientX,e.clientY))info.hidden=true;
      }
     }
    }
