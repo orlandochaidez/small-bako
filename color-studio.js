@@ -146,6 +146,17 @@ window.SmallBakoColorStudio={
   return out.toDataURL('image/png');
  }
 };
+// The existing main renderer saves only its raw Canvas. Intercept the
+// download button before its normal handler so the selected CSS palette and
+// painted roof accents are present in the PNG too, without rewriting any
+// GIS or baked-tile rendering code.
+document.getElementById('export')?.addEventListener('click',event=>{
+ event.preventDefault();event.stopImmediatePropagation();
+ const link=document.createElement('a');
+ link.download='small-bako-illustration.png';
+ link.href=window.SmallBakoColorStudio.exportIllustration(base);
+ link.click();
+},true);
 window.smallBakoColorState=()=>({
  theme,strength,accents,open,filter,defaultTheme:'pop',visibleRoofAccents:drawnLast,
  mapFilter:document.documentElement.style.getPropertyValue('--bako-color-filter'),
