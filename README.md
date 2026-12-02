@@ -4,6 +4,14 @@ The main illustrated city is hosted on GitHub Pages. The independent, key-free [
 
 A Bakersfield miniature-city project built using OpenStreetMap data, illustrated Canvas 2D rendering, and an optional key-free Three.js viewer. Separate from the Porterville project.
 
+## ☰ Clean-map navigation and closable information panels (December 2026)
+
+Small Bako's crowded bottom controls have been moved into a single **☰ Menu** button in the bottom-right corner, **closed by default** on desktop and phones. The scrollable, compact drawer groups every existing button into **Explore & Property**, **Appearance & Labels**, **Movement & Vehicles**, and **View & Share**, retaining the original feature IDs, pressed states, official GIS/zoning filters, live data, and event handlers. Touch the backdrop, tap **×**, press Escape, or choose a feature to close the drawer. Map panning, pinch-to-zoom and keyboard `0` reset still work. No extra UI framework or paid mapping API is needed.
+
+The **top-left Small Bako search/compass panel** has its own **×**; the **live Bakersfield weather panel** has a separate **×** next to its older collapse control. Closing one has no effect on the other or on current layer/vehicle selections. Small, accessible **🔎 Map info** and **🌤️ Weather** corner buttons restore them. The menu also contains **✨ Clean map**, which closes both panels and dismisses any open building/business card without altering mapped GIS layers, and **↩ Show panels** to reopen them. If both panels are hidden, even the extra attribution bubble is hidden for an unobstructed map (source credits remain accessible through official linked data and the README). The three compact restore/menu buttons remain available.
+
+Header/weather visibility choices are stored locally in the visitor's own browser, not in GitHub and not in the APN watchlist. They persist after refresh and are never used to disable background weather updates, real parcel selection, saved notes or other map logic. Weather still has its independent expand/collapse behavior for narrower screens. `ui-layout.js` uses the compact menu launcher rather than the hidden drawer for footer offsets and measures only visible panels to prevent mobile overlap. `scripts/test_clean_map_ui.cjs` and `.github/workflows/test-clean-map-ui.yml` verify desktop/phone menu behavior, panel dismissal/restoration, local preferences, controls, camera preservation and zoning integration. Existing browser test scripts were updated for the new button locations.
+
 ## Main illustrated map (current)
 
 The public website is [Small Bako](https://orlandochaidez.github.io/small-bako/). It draws real OSM road centerlines and building outlines from `data/downtown.json` with original miniature-style Canvas artwork. The city runs from Downtown to Brundage Lane.
