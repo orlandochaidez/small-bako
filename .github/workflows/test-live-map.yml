@@ -15,6 +15,10 @@ on:
       - 'parcel-info.js'
       - 'search.js'
       - 'property-explorer.js'
+      - 'zoning.js'
+      - 'data/zoning.json'
+      - 'scripts/fetch_zoning.py'
+      - 'scripts/test_zoning.cjs'
       - 'get-routes.js'
       - 'data/property-outlines.json'
       - 'data/get-route-shapes.json'
@@ -71,6 +75,8 @@ jobs:
           node --check parcel-info.js
           node --check search.js
           node --check property-explorer.js
+          node --check zoning.js
+          node --check scripts/test_zoning.cjs
           node --check get-routes.js
           node --check scripts/test_property_get_routes.cjs
           node --check street-details.js
@@ -79,7 +85,7 @@ jobs:
           node --check scripts/test_tile_artifacts.cjs
           node scripts/test_tile_artifacts.cjs
           node --check live.js
-          python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py scripts/fetch_transit_stops.py scripts/fetch_building_parcels.py
+          python3 -m py_compile scripts/fetch_transit.py scripts/fetch_rails.py scripts/fetch_transit_stops.py scripts/fetch_building_parcels.py scripts/fetch_zoning.py
           python3 - <<'PY'
           import json,re
           d=json.load(open('data/building-parcels.json'))
@@ -114,6 +120,7 @@ jobs:
           node scripts/test_ui_layout.cjs
           node scripts/test_search_street.cjs
           node scripts/test_property_get_routes.cjs
+          node scripts/test_zoning.cjs
       - name: Print server errors if test fails
         if: failure()
         run: cat /tmp/small-bako-browser-test-http.log || true
