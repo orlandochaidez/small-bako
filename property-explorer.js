@@ -71,6 +71,15 @@ function inspect(record){
   navigator.clipboard?.writeText(record.apn).then(()=>btn.textContent='APN copied',()=>btn.textContent=record.apn);
  });
  facts.append(btn);
+ // When the optional zoning filter is enabled, look up the actual City GIS
+ // district at a representative point in the parcel outline. This is a point
+ // sample, NOT a claim that the whole tax lot shares one zoning designation.
+ const outline=record.geometry?.[0]||[];
+ const vertices=outline.length>1?outline.slice(0,-1):outline;
+ if(vertices.length){
+  const mean=vertices.reduce((sum,p)=>({lat:sum.lat+p[0],lon:sum.lon+p[1]}),{lat:0,lon:0});
+  window.SmallBakoZoning?.appendForPoint({lat:mean.lat/vertices.length,lon:mean.lon/vertices.length},facts);
+ }
  info.append(head,facts);info.hidden=false;
 }
 function hitTest(x,y){
