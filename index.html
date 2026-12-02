@@ -304,11 +304,39 @@ header:has(#watchlistPanel:not([hidden])){max-height:min(70dvh,650px);overflow-y
 #watchlistImport{display:none}
 #info .watchlistSave{display:block;margin:9px 0 2px;width:100%;font-size:11px;border-color:#b8c5a8;background:#eef3e5}
 @media(max-width:500px){#watchlistPanel{max-height:min(44dvh,360px)}}
+
+/* Clean-map UI: a tiny bottom corner launcher opens four organized sections. */
+header[hidden],#bakoLive[hidden],#mapMenu[hidden],#menuBackdrop[hidden],#showHeader[hidden],#showWeather[hidden]{display:none!important}
+.mapBrand{display:flex;align-items:center;gap:8px;min-width:0}.mapBrand h1{min-width:0}
+#headerHide,#weatherHide{padding:4px 8px;min-width:30px;min-height:30px;box-shadow:none;background:#eaf2e8;font-size:18px;line-height:1}
+#showHeader,#showWeather{position:fixed;top:12px;z-index:10;min-height:40px;background:#fffaf1f7;border:1px solid #c7ddca;border-radius:14px;box-shadow:0 6px 20px #1d3c3045;backdrop-filter:blur(10px);color:#294c40;font-weight:800;white-space:nowrap}
+#showHeader{left:12px}#showWeather{right:12px}
+#menuToggle{position:fixed;z-index:14;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:9px;min-width:112px;min-height:49px;border-radius:16px;background:#fffaf1f9;color:#234f42;font:800 14px system-ui;border:1px solid #c4d9c7;box-shadow:0 7px 26px #1e3d3260;backdrop-filter:blur(12px)}
+#menuToggle:hover,#menuToggle[aria-expanded="true"]{background:#306e58;color:white}
+.menuToggleIcon{font-size:23px;line-height:1}
+#menuBackdrop{position:fixed;inset:0;z-index:10;background:#13251b55;cursor:pointer}
+nav#mapMenu{position:fixed;z-index:13;top:auto;left:auto;right:16px;bottom:calc(73px + env(safe-area-inset-bottom,0px));width:min(368px,calc(100vw - 32px));max-width:none;max-height:min(74dvh,calc(100dvh - 105px));display:block;flex-wrap:initial;padding:14px;border-radius:19px;background:#fffaf3fd;color:#204136;border:1px solid #d3dfd1;box-shadow:0 15px 45px #143b3055;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;backdrop-filter:blur(14px)}
+#mapMenuHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #d7e4d6;padding:1px 1px 12px}
+#mapMenuHeader strong{font-size:15px}#menuClose{font-size:20px;line-height:1;padding:5px;min-width:32px;min-height:32px;box-shadow:none;background:#edf4e9}
+.menuGroup{margin:13px 0 3px}.menuGroup h2{font-size:10px;line-height:1.2;text-transform:uppercase;color:#648378;letter-spacing:.1em;margin:0 0 8px;padding:0 2px}
+.menuButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#mapMenu .menuButtons button,#mapMenu .menuButtons a.control{min-height:43px;width:100%;max-width:100%;text-align:left;display:flex;align-items:center;justify-content:flex-start;white-space:normal;font:700 11.5px system-ui;padding:9px 10px;box-shadow:none;background:#f3f7ee;border:1px solid #d7e3d4;border-radius:11px;overflow-wrap:anywhere}
+#mapMenu .menuButtons button:hover,#mapMenu .menuButtons a.control:hover{background:#dcefe2}
+#mapMenu .menuButtons button[aria-pressed="true"]{background:#356b59;color:#fff;border-color:#356b59}
+.menuFooter{display:grid;grid-template-columns:1fr 1fr;gap:7px;border-top:1px solid #d7e4d6;margin-top:14px;padding-top:12px}
+#mapMenu .menuFooter button{min-height:44px;font-size:11px;font-weight:800;padding:9px;box-shadow:none;background:#e7f3e9}
+#mapMenu #cleanMap{background:#376c58;color:white;border-color:#376c58}
+#mapMenu .menuCaption{color:#698275;font-size:10px;line-height:1.35;margin:10px 2px 1px}
+@media(max-width:800px){nav#mapMenu{right:8px;left:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(356px,calc(100vw - 16px));max-height:min(77dvh,calc(100dvh - 91px));flex-wrap:initial;overflow-x:hidden;overflow-y:auto;padding:12px;touch-action:pan-y}
+ #mapMenu .menuButtons button,#mapMenu .menuButtons a.control{min-height:43px;padding:8px 9px}
+ #menuToggle{right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+ #showHeader{left:8px;top:8px}#showWeather{right:8px;top:8px}}
+@media(max-width:420px){.menuButtons{gap:6px}#mapMenu .menuButtons button,#mapMenu .menuButtons a.control{font-size:11px}#showHeader,#showWeather{padding:8px 9px;font-size:11px}}
 </style>
 </head>
 <body>
 <canvas id="map" aria-label="Illustrated isometric map of downtown Bakersfield"></canvas><canvas id="colorAccentLayer" aria-hidden="true"></canvas><canvas id="zoningLayer" aria-hidden="true"></canvas><canvas id="propertyLayer" aria-hidden="true"></canvas><canvas id="getRoutesLayer" aria-hidden="true"></canvas><canvas id="streetDetailLayer" aria-hidden="true"></canvas><canvas id="trafficLayer" aria-hidden="true"></canvas><canvas id="weatherFxLayer" aria-hidden="true"></canvas><canvas id="lightingLayer" aria-hidden="true"></canvas><canvas id="aircraftLayer" aria-hidden="true"></canvas><canvas id="transportLayer" aria-hidden="true"></canvas><canvas id="labelsLayer" aria-hidden="true"></canvas><canvas id="businessLayer" aria-hidden="true"></canvas>
-<header><div class="masthead"><h1>🌴 Small Bako</h1>
+<header id="bakoHeader"><div class="masthead"><div class="mapBrand"><h1>🌴 Small Bako</h1><button id="headerHide" type="button" aria-label="Hide map information panel" title="Hide map info">×</button></div>
 <div id="compassWidget" aria-label="Small Bako map orientation">
  <button id="compassRose" type="button" aria-label="Map compass: see true north direction" aria-expanded="false" aria-controls="compassTip" title="True north on this fixed isometric map. Click for directions.">
   <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -406,12 +434,14 @@ header:has(#watchlistPanel:not([hidden])){max-height:min(70dvh,650px);overflow-y
  </div>
  <small id="watchlistPrivacy">Research notes remain in your own browser, not GitHub. Export JSON before clearing browser data or changing devices. Avoid sensitive personal information on shared computers. GIS parcel lines and sampled zoning aren't legal verification.</small>
 </section></header>
+<button id="showHeader" type="button" aria-label="Show map information and search" aria-expanded="false" hidden>🔎 Map info</button>
 
 <section id="bakoLive" aria-label="Live Bakersfield weather, air quality and local time">
  <div class="liveTop"><span class="liveSignal" id="liveSignal">● CONNECTING</span><span class="liveClock" id="liveClock">Bakersfield time</span></div>
  <div class="liveHeading"><b>🌤️ Bakersfield Now</b><div class="liveTools">
   <button id="liveRefresh" type="button" title="Refresh weather" aria-label="Refresh weather data">↻</button>
   <button id="liveCollapse" type="button" title="Collapse live information" aria-label="Collapse live information" aria-expanded="true">−</button>
+  <button id="weatherHide" type="button" title="Hide the live weather panel" aria-label="Hide live weather panel">×</button>
  </div></div>
  <div class="liveBody">
   <div class="liveConditions"><span id="weatherIcon" aria-hidden="true">🌤️</span><div>
@@ -485,6 +515,7 @@ header:has(#watchlistPanel:not([hidden])){max-height:min(70dvh,650px);overflow-y
  </div>
 </section>
 
+<button id="showWeather" type="button" aria-label="Show live Bakersfield weather" aria-expanded="false" hidden>🌤️ Weather</button>
 <section id="businessPanel" aria-label="Real mapped Bakersfield businesses" hidden>
   <div class="businessHead"><strong>🏪 Mapped Bakersfield Places</strong><button type="button" id="businessClose" aria-label="Close business panel">×</button></div>
   <div class="businessControls">
@@ -508,28 +539,44 @@ header:has(#watchlistPanel:not([hidden])){max-height:min(70dvh,650px);overflow-y
 </section>
 <div id="searchPin" aria-hidden="true" hidden>⌖</div>
 <div id="info" hidden></div>
-<nav aria-label="Map controls; swipe horizontally for more on mobile">
-<button id="wholeArea" title="Show Downtown through Brundage Lane">🗺️ Full Area</button>
-<button id="streetCheck" type="button" aria-pressed="false" title="Click mapped roads to inspect real OSM names and road types">🛣️ Street Check</button>
-<button id="colorsToggle" type="button" aria-expanded="false" aria-controls="colorStudio" title="Change the illustrated mini-city colors, intensity and painted roof accents">🎨 Colors</button>
-<button id="zoningToggle" type="button" aria-pressed="false" aria-controls="zoningFilters" aria-expanded="false" title="Optional official Bakersfield zoning overlay; off by default">🏘️ Zoning</button>
-<button id="propertyExplorerToggle" type="button" aria-pressed="false" title="Show genuine city-mapped parcel outlines linked to Kern APNs, no owner identities">🏠 Property Explorer</button>
-<button id="watchlistToggle" type="button" aria-pressed="false" aria-controls="watchlistPanel" aria-expanded="false" title="View locally saved parcel APNs and research">⭐ Watchlist</button>
-<button id="getRoutesToggle" type="button" aria-pressed="false" title="Show published GET scheduled route shapes, not live vehicle positions">🚌 GET routes</button>
-<button id="streetDetailToggle" type="button" aria-pressed="true" title="Show only mapped OSM crossings, signals, walkways, trees, entrances and surface parking; miniature symbols are illustrative">🚦 Hide street details</button>
-<button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">＋</button><button id="zoomOut" aria-label="Zoom out" title="Zoom out (-)">－</button>
-<button id="trafficToggle" aria-pressed="true">🚗 Hide moving cars</button>
-<button id="busToggle" aria-pressed="true" title="Toggle observed buses and clearly labeled simulated buses">🚌 Hide buses</button>
-<button id="trainToggle" aria-pressed="true" title="Toggle observed trains and decorative rail models on mapped tracks">🚆 Hide trains</button>
-<button id="aircraftToggle" aria-pressed="true">✈️ Hide aircraft</button>
-<button id="businessToggle" aria-pressed="false">🏪 Businesses</button>
-<button id="placeNamesToggle" type="button" aria-pressed="true" title="Show or hide real mapped OSM and Overture business names on the streets">📍 Hide place names</button>
-<button id="labelToggle" aria-pressed="true">🏷️ Hide labels</button>
-<button id="export">↓ Save illustration</button>
-<a class="control" href="./three.html">🏙️ 3D miniature</a>
-
+<button id="menuToggle" type="button" aria-controls="mapMenu" aria-expanded="false" aria-label="Open map menu" title="Map layers and tools"><span class="menuToggleIcon" aria-hidden="true">☰</span><span class="menuToggleLabel">Menu</span></button>
+<div id="menuBackdrop" hidden aria-hidden="true"></div>
+<nav id="mapMenu" aria-label="Small Bako map layers and controls" hidden>
+ <div id="mapMenuHeader"><strong>🌴 Explore Small Bako</strong><button id="menuClose" type="button" aria-label="Close map menu">×</button></div>
+ <section class="menuGroup" aria-label="Explore places and property"><h2>🔎 Explore &amp; property</h2><div class="menuButtons">
+  <button id="wholeArea" title="Show Downtown through Brundage Lane">🗺️ Full Area</button>
+  <button id="streetCheck" type="button" aria-pressed="false" title="Inspect mapped OSM road names and details">🛣️ Street Check</button>
+  <button id="businessToggle" aria-pressed="false">🏪 Businesses</button>
+  <button id="propertyExplorerToggle" type="button" aria-pressed="false" title="Show source-mapped Kern APN boundaries">🏠 Property Explorer</button>
+  <button id="watchlistToggle" type="button" aria-pressed="false" aria-controls="watchlistPanel" aria-expanded="false" title="Saved APNs and property research">⭐ Watchlist</button>
+  <button id="zoningToggle" type="button" aria-pressed="false" aria-controls="zoningFilters" aria-expanded="false" title="Official Bakersfield GIS zoning overlay">🏘️ Zoning</button>
+  <button id="getRoutesToggle" type="button" aria-pressed="false" title="Agency-published GET route geometry">🚌 GET routes</button>
+ </div></section>
+ <section class="menuGroup" aria-label="Visual map style"><h2>🎨 Appearance &amp; labels</h2><div class="menuButtons">
+  <button id="colorsToggle" type="button" aria-expanded="false" aria-controls="colorStudio" title="Creative miniature map colors">🎨 Colors</button>
+  <button id="streetDetailToggle" type="button" aria-pressed="true" title="Mapped road details and illustration symbols">🚦 Hide street details</button>
+  <button id="placeNamesToggle" type="button" aria-pressed="true" title="Real mapped business names">📍 Hide place names</button>
+  <button id="labelToggle" aria-pressed="true">🏷️ Hide labels</button>
+ </div></section>
+ <section class="menuGroup" aria-label="Traffic and moving objects"><h2>🚦 Movement &amp; vehicles</h2><div class="menuButtons">
+  <button id="trafficToggle" aria-pressed="true">🚗 Hide moving cars</button>
+  <button id="busToggle" aria-pressed="true" title="Observed and clearly labeled simulated buses">🚌 Hide buses</button>
+  <button id="trainToggle" aria-pressed="true" title="Observed and decorative trains">🚆 Hide trains</button>
+  <button id="aircraftToggle" aria-pressed="true">✈️ Hide aircraft</button>
+ </div></section>
+ <section class="menuGroup" aria-label="Map camera and output"><h2>🧭 View &amp; share</h2><div class="menuButtons">
+  <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in (+)">＋ Zoom in</button>
+  <button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out (-)">－ Zoom out</button>
+  <button id="export" type="button">↓ Save illustration</button>
+  <a class="control" href="./three.html">🏙️ 3D miniature</a>
+ </div></section>
+ <div class="menuFooter">
+  <button type="button" id="cleanMap" title="Hide both information panels and dismiss cards without changing map layers">✨ Clean map</button>
+  <button type="button" id="restorePanels" title="Show both information panels again">↩ Show panels</button>
+ </div>
+ <p class="menuCaption">Tap ☰ to close. Map layers stay active when panels are hidden.</p>
 </nav>
 <aside>Drag to pan · Scroll/pinch to zoom · Select Street Check to inspect roads · Buildings: click · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.bakersfieldcity.us/gis-mapping-portal" target="_blank" rel="noopener noreferrer">Official Bakersfield GIS reference</a></aside>
-<script src="./ui-layout.js?v=1" defer></script><script src="./color-studio.js?v=1" defer></script><script src="./zoning.js?v=1" defer></script><script src="./property-explorer.js?v=2" defer></script><script src="./property-watchlist.js?v=1" defer></script><script src="./get-routes.js?v=1" defer></script><script src="./search.js?v=2" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
+<script src="./clean-map-ui.js?v=1" defer></script><script src="./ui-layout.js?v=2" defer></script><script src="./color-studio.js?v=1" defer></script><script src="./zoning.js?v=1" defer></script><script src="./property-explorer.js?v=2" defer></script><script src="./property-watchlist.js?v=1" defer></script><script src="./get-routes.js?v=1" defer></script><script src="./search.js?v=2" defer></script><script src="./street-details.js?v=1" defer></script><script src="./compass.js?v=2" defer></script><script src="./parcel-info.js?v=1" defer></script><script src="./building-model.js?v=3" defer></script><script src="./street-model.js?v=2" defer></script><script src="./illustrated.js?v=33" defer></script><script src="./traffic.js?v=14" defer></script><script src="./aircraft.js?v=1" defer></script><script src="./transport.js?v=5" defer></script><script src="./time-lighting.js?v=3" defer></script><script src="./storefront-art.js?v=2" defer></script><script src="./businesses.js?v=6" defer></script><script src="./labels.js?v=13" defer></script><script src="./live.js?v=4" defer></script><script src="./weather-effects.js?v=3" defer></script>
 </body>
 </html>
