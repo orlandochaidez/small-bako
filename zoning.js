@@ -10,6 +10,10 @@ const toggle=document.getElementById('zoningToggle');
 const panel=document.getElementById('zoningFilters');
 const choices=document.getElementById('zoningChoices');
 const allButton=document.getElementById('zoningAll');
+const doneButton=document.getElementById('zoningDone');
+const showFilters=document.getElementById('zoningFilterShow');
+const live=document.getElementById('bakoLive');
+const liveCollapse=document.getElementById('liveCollapse');
 const status=document.getElementById('zoningStatus');
 const info=document.getElementById('info');
 if(!canvas||!ctx||!toggle||!panel||!choices||!allButton||!status||!info)return;
@@ -199,18 +203,39 @@ async function load(){
  }catch(e){error=e.message;console.warn('Small Bako zoning:',e.message);}
  finally{loading=false;refreshStatus();}
 }
+function setFiltersOpen(open){
+ panel.hidden=!open;
+ showFilters.hidden=!enabled||open;
+ showFilters.setAttribute('aria-expanded',String(open));
+ toggle.setAttribute('aria-expanded',String(open));
+ if(open&&innerWidth<=800&&live&&!live.classList.contains('collapsed'))liveCollapse?.click();
+}
 function enable(value){
- enabled=!!value;panel.hidden=!enabled;
- toggle.setAttribute('aria-pressed',String(enabled));toggle.setAttribute('aria-expanded',String(enabled));
+ enabled=!!value;
+ toggle.setAttribute('aria-pressed',String(enabled));
  toggle.textContent=enabled?'🏘️ Hide zoning':'🏘️ Zoning';
- if(!enabled){selectedZone=null;}else load();
+ if(!enabled)selectedZone=null;
+ setFiltersOpen(enabled);
+ if(enabled)load();
  refreshStatus();schedule();
 }
 toggle.addEventListener('click',()=>enable(!enabled));
+doneButton?.addEventListener('click',()=>setFiltersOpen(false));
+showFilters?.addEventListener('click',()=>setFiltersOpen(true));
+// On a narrow phone, a user opening full weather chooses that over the large
+// category picker. Keep the ZONING LAYER on, just fold its filters away.
+if(live){
+ new MutationObserver(()=>{
+  if(enabled&&!panel.hidden&&innerWidth<=800&&!live.classList.contains('collapsed'))setFiltersOpen(false);
+ }).observe(live,{attributes:true,attributeFilter:['class']});
+}
 allButton.addEventListener('click',()=>{for(const t of TYPES)selected.add(t.id);updateChoices();refreshStatus();schedule();});
 window.addEventListener('small-bako-view-changed',schedule);
 window.addEventListener('small-bako-roads-ready',schedule);
-window.addEventListener('resize',resize);
+window.addEventListener('resize',()=>{
+ if(enabled&&!panel.hidden&&innerWidth<=800&&live&&!live.classList.contains('collapsed'))setFiltersOpen(false);
+ resize();
+});
 window.SmallBakoZoning={
  hitTest,
  lookup,
@@ -226,7 +251,7 @@ window.SmallBakoZoning={
  }
 };
 window.smallBakoZoningState=()=>({
- enabled,ready,loading,error,total:features.length,visible:visible.length,
+ enabled,ready,loading,error,filtersOpen:!panel.hidden,total:features.length,visible:visible.length,
  selected:Array.from(selected),selectedZone:selectedZone?.code||null,
  counts:Object.fromEntries(TYPES.map(t=>[t.id,features.filter(f=>f.category===t.id).length])),
  source:SOURCE,official:true,defaultOff:true
