@@ -79,6 +79,11 @@ bpy.context.object.data.size=span
 scene=bpy.context.scene
 scene.render.engine='CYCLES'
 scene.cycles.samples=24
+# Ubuntu's apt Blender may be compiled without OpenImageDenoiser.
+# Disable both viewport and final-render denoising for portable CI renders.
+scene.cycles.use_denoising=False
+for view_layer in scene.view_layers:
+    view_layer.cycles.use_denoising=False
 scene.render.resolution_x=1400
 scene.render.resolution_y=1000
 scene.render.resolution_percentage=100
