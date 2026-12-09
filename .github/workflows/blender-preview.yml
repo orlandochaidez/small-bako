@@ -1,0 +1,44 @@
+name: Blender hybrid city preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/blender-hybrid-tiles]
+    paths:
+      - 'tools/blender/**'
+      - '.github/workflows/blender-preview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Export real downtown OSM footprints
+        run: |
+          python3 tools/blender/export_downtown.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('tools/blender/downtown-buildings.geojson')
+          f=json.loads(p.read_text())['features']
+          print('Building footprints:',len(f))
+          assert f, 'No building footprints exported'
+          PY
+      - name: Render orthographic Blender preview
+        run: |
+          mkdir -p blender-preview
+          blender -b -t 2 --python tools/blender/render_buildings.py -- --input tools/blender/downtown-buildings.geojson --output blender-preview/downtown-preview.png
+          test -s blender-preview/downtown-preview.png
+      - name: Upload preview for review (not deployed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: small-bako-blender-preview
+          path: blender-preview/downtown-preview.png
+          retention-days: 14
