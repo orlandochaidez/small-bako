@@ -1,4 +1,4 @@
-"""Prototype: render WGS84 GeoJSON Polygon/MultiPolygon building footprints as a stylized isometric PNG.
+"""Lightweight prototype: render WGS84 building footprints as a simple isometric PNG.
 Usage: blender -b --python tools/blender/render_buildings.py -- --input buildings.geojson --output preview.png
 Requires Blender's bundled bpy; no paid APIs. Preview only, not production tile alignment.
 """
@@ -78,14 +78,14 @@ bpy.context.object.data.shape='DISK'
 bpy.context.object.data.size=span
 scene=bpy.context.scene
 scene.render.engine='CYCLES'
-scene.cycles.samples=24
+scene.cycles.samples=8
 # Ubuntu's apt Blender may be compiled without OpenImageDenoiser.
 # Disable both viewport and final-render denoising for portable CI renders.
 scene.cycles.use_denoising=False
 for view_layer in scene.view_layers:
     view_layer.cycles.use_denoising=False
-scene.render.resolution_x=1400
-scene.render.resolution_y=1000
+scene.render.resolution_x=960
+scene.render.resolution_y=680
 scene.render.resolution_percentage=100
 scene.render.film_transparent=True
 scene.render.image_settings.file_format='PNG'
